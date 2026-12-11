@@ -197,10 +197,12 @@ export function useTaskPhotos(taskId: string) {
                 .eq('task_id', taskId).order('created_at')
             if (error) throw error
             const photos = (data || []) as TaskPhoto[]
-            if (!photos.length) return photos
-            const { data: signed } = await supabase.storage.from(PROOF_BUCKET)
-                .createSignedUrls(photos.map(p => p.storage_path), 3600)
-            return photos.map(p => ({ ...p, url: signed?.find(s => s.path === p.storage_path)?.signedUrl }))
+            const isCloud = (p: TaskPhoto) => p.storage_path.includes('/cld:')
+            const old = photos.filter(p => !isCloud(p)).map(p => p.storage_path)
+            const signed = old.length ? (await supabase.storage.from(PROOF_BUCKET).createSignedUrls(old, 3600)).data : null
+            return photos.map(p => ({
+                ...p, url: isCloud(p) ? `/api/proof-photos?id=${p.id}` : signed?.find(x => x.path === p.storage_path)?.signedUrl,
+            }))
         },
     })
 }
@@ -219,6 +221,10 @@ async function compressImage(file: File): Promise<Blob> {
     return blob
 }
 
+async function checkResponse(res: Response) {
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Gagal (${res.status})`)
+}
+
 export function useUploadTaskPhoto(taskId: string) {
     const qc = useQueryClient()
     return useMutation({
@@ -228,18 +234,10 @@ export function useUploadTaskPhoto(taskId: string) {
                 .select('id', { count: 'exact', head: true }).eq('task_id', taskId)
             if ((count ?? 0) >= MAX_PROOF_PHOTOS) throw new Error(`Maksimal ${MAX_PROOF_PHOTOS} foto`)
 
-            const blob = await compressImage(file)
-            const path = `${taskId}/${crypto.randomUUID()}.jpg`
-            const { error: upErr } = await supabase.storage.from(PROOF_BUCKET)
-                .upload(path, blob, { contentType: 'image/jpeg', upsert: false })
-            if (upErr) throw upErr
-
-            const { error } = await supabase.rpc('add_task_photo', { p_task_id: taskId, p_storage_path: path })
-            if (error) {
-                // jangan tinggalkan berkas yatim bila pencatatan ditolak
-                await supabase.storage.from(PROOF_BUCKET).remove([path])
-                throw error
-            }
+            const form = new FormData()
+            form.set('taskId', taskId)
+            form.set('file', await compressImage(file), 'foto.jpg')
+            await checkResponse(await fetch('/api/proof-photos', { method: 'POST', body: form }))
         },
         onSuccess: () => qc.invalidateQueries({ queryKey: ['delivery-task-photos', taskId] }),
         onError: (e) => toast.error(friendlyError(e, 'Gagal mengunggah foto')),
@@ -250,6 +248,9 @@ export function useRemoveTaskPhoto(taskId: string) {
     const qc = useQueryClient()
     return useMutation({
         mutationFn: async (photo: TaskPhoto) => {
+            if (photo.storage_path.includes('/cld:')) {
+                return checkResponse(await fetch(`/api/proof-photos?id=${photo.id}`, { method: 'DELETE' }))
+            }
             const supabase = createClient()
             const { error } = await supabase.rpc('remove_task_photo', { p_photo_id: photo.id })
             if (error) throw error
