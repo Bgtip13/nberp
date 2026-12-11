@@ -152,7 +152,9 @@ function DeliveryNoteDetailsContent() {
                 </Card>
 
                 <div className="space-y-6">
-                    <DeliveryWorkflowPanel noteId={note.id} status={note.status} invoiced={(note as any).invoiced} />
+                    <DeliveryWorkflowPanel noteId={note.id} status={note.status} invoiced={(note as any).invoiced}
+                        method={(note as any).delivery_method} courierName={(note as any).courier_name}
+                        trackingNumber={note.tracking_number} needsInstallation={(note as any).needs_installation} />
                     <Card>
                         <CardHeader>
                             <CardTitle>Pelanggan</CardTitle>
@@ -174,6 +176,8 @@ function DeliveryNoteDetailsContent() {
                             <div className="font-medium">{formatDate(note.delivery_date)}</div>
                             <div className="text-sm text-muted-foreground">No. Pesanan</div>
                             <div className="font-medium">{note.sales_orders?.order_number || '—'}</div>
+                            <div className="text-sm text-muted-foreground">Ekspedisi</div>
+                            <div className="font-medium">{(note as any).courier_name || 'Pengirim sendiri'}</div>
                             <div className="text-sm text-muted-foreground">No. Resi</div>
                             <div className="font-medium">{note.tracking_number || '—'}</div>
                             <div className="text-sm text-muted-foreground">Pengemudi</div>

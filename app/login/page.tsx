@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandLogo, BrandName } from '@/components/brand'
 import { toast } from 'sonner'
+import { homePathForRoles, needsVehicle } from '@/lib/utils/role-routing'
 
 export default function LoginPage() {
     const [email, setEmail] = useState('')
@@ -39,17 +40,13 @@ export default function LoginPage() {
 
         toast.success('Berhasil masuk!')
 
-        // Pengemudi / Sales keliling diarahkan ke aplikasi mobile
-        const { data: userRoles } = await supabase
-            .from('user_roles')
-            .select('roles(role_name, role_code)')
-            .eq('user_id', data.user.id)
+        // Petugas lapangan (Pengirim, Mekanik, Driver, Sales Lapangan) bekerja lewat aplikasi mobile.
+        // Memakai RPC get_user_roles (hanya peran aktif) agar konsisten dengan sisa aplikasi.
+        const { data: userRoles } = await supabase.rpc('get_user_roles', { p_user_id: data.user.id })
+        const roles = (userRoles || []) as { role_code: string; role_name: string }[]
 
-        const roles = userRoles?.map((ur: any) => ur.roles.role_name.toLowerCase()) || []
-        const roleCodes = userRoles?.map((ur: any) => ur.roles.role_code) || []
-
-        if (roles.includes('driver') || roleCodes.includes('SALES_STAFF')) {
-            router.push('/mobile/select-vehicle')
+        if (homePathForRoles(roles) === '/mobile') {
+            router.push(needsVehicle(roles) ? '/mobile/select-vehicle' : '/mobile')
         } else {
             router.push('/dashboard')
         }

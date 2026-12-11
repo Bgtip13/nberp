@@ -3,46 +3,38 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, ShoppingCart, Package, Fuel, User } from 'lucide-react'
+import { Home, ShoppingCart, Package, Fuel, User, ClipboardList, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/components/providers/auth-provider'
 
-const navItems = [
-  {
-    label: 'Beranda',
-    href: '/mobile',
-    icon: Home
-  },
-  {
-    label: 'Kasir',
-    href: '/mobile/pos',
-    icon: ShoppingCart
-  },
-  {
-    label: 'Persediaan',
-    href: '/mobile/inventory',
-    icon: Package
-  },
-  {
-    label: 'BBM',
-    href: '/mobile/fuel',
-    icon: Fuel
-  },
-  {
-    label: 'Profil',
-    href: '/mobile/profile',
-    icon: User
-  }
-]
+type NavItem = { label: string; href: string; icon: LucideIcon; show: boolean }
 
 export function MobileNav() {
   const pathname = usePathname()
+  const { hasPermission, hasRole, isAdmin, loading } = useAuth()
+
+  // Menu mengikuti izin pengguna: Pengirim/Mekanik hanya melihat Tugas, Driver/Sales melihat
+  // Kasir, Persediaan, dan BBM.
+  const canTasks = hasPermission('delivery.tasks.view') || hasPermission('delivery.installations.view')
+  const isFieldSales = isAdmin() || hasRole('FLEET_DRIVER') || hasRole('SALES_STAFF')
+
+  const items: NavItem[] = [
+    { label: 'Beranda', href: '/mobile', icon: Home, show: true },
+    { label: 'Tugas', href: '/mobile/tasks', icon: ClipboardList, show: canTasks },
+    { label: 'Kasir', href: '/mobile/pos', icon: ShoppingCart, show: hasPermission('pos.sales.create') },
+    { label: 'Persediaan', href: '/mobile/inventory', icon: Package, show: hasPermission('inventory.stock.view') },
+    { label: 'BBM', href: '/mobile/fuel', icon: Fuel, show: isFieldSales },
+    { label: 'Profil', href: '/mobile/profile', icon: User, show: true },
+  ]
+  // Selama izin belum termuat tampilkan menu minimal agar tidak berkedip
+  const navItems = loading ? items.filter(i => i.href === '/mobile' || i.href === '/mobile/profile') : items.filter(i => i.show)
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 safe-area-bottom z-40">
-      <div className="grid grid-cols-5">
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}>
         {navItems.map((item) => {
           const Icon = item.icon
-          const isActive = pathname === item.href || 
+          const isActive = pathname === item.href ||
                           (item.href !== '/mobile' && pathname?.startsWith(item.href))
 
           return (
@@ -50,9 +42,9 @@ export function MobileNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center py-2 px-1 min-h-[60px] transition-colors",
-                isActive 
-                  ? "text-primary" 
+                "relative flex flex-col items-center justify-center py-2 px-1 min-h-[60px] transition-colors",
+                isActive
+                  ? "text-primary"
                   : "text-gray-600 hover:text-gray-900"
               )}
             >

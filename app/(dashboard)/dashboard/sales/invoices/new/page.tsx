@@ -113,7 +113,7 @@ function NewInvoiceForm() {
                 <Button asChild variant="outline" size="icon"><Link href="/dashboard/sales/invoices"><ArrowLeft className="h-4 w-4" /></Link></Button>
                 <div>
                     <h1 className="text-xl font-bold">Faktur Penjualan Baru</h1>
-                    <p className="text-sm text-muted-foreground">Faktur hanya dapat diterbitkan dari DO yang POD dan instalasi mekaniknya sudah diposting.</p>
+                    <p className="text-sm text-muted-foreground">Faktur hanya dapat diterbitkan dari DO yang sudah selesai (bukti kirim, dan instalasi bila diperlukan).</p>
                 </div>
             </div>
 
@@ -129,7 +129,7 @@ function NewInvoiceForm() {
                                     <SelectItem key={d.delivery_note_id} value={d.delivery_note_id}>
                                         {d.delivery_note_number} · {d.order_number} · {d.customer_name}
                                     </SelectItem>
-                                )) : <SelectEmpty>Belum ada DO yang selesai (POD + instalasi) dan belum difakturkan</SelectEmpty>}
+                                )) : <SelectEmpty>Belum ada DO yang selesai dan belum difakturkan</SelectEmpty>}
                             </SelectContent>
                         </Select>
                     </div>
@@ -137,7 +137,7 @@ function NewInvoiceForm() {
                         <div className="grid gap-1 rounded-md border bg-emerald-50 p-3 text-sm md:col-span-2 sm:grid-cols-3">
                             <div><span className="text-muted-foreground">Pelanggan:</span> <b>{selected.customer_name}</b></div>
                             <div><span className="text-muted-foreground">Pesanan:</span> <b>{selected.order_number}</b></div>
-                            <div className="flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-4 w-4" /> POD & instalasi selesai</div>
+                            <div className="flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Pengiriman selesai</div>
                         </div>
                     )}
                     <div className="space-y-2"><Label>Tanggal Faktur</Label><Input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} /></div>

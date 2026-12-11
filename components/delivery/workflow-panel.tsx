@@ -11,22 +11,31 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectEmpty, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuth } from '@/components/providers/auth-provider'
 import { TaskPhotos } from '@/components/delivery/task-photos'
+import { ManualEntry } from '@/components/delivery/manual-entry'
+import { MethodFields } from '@/components/delivery/method-fields'
 import {
     useCancelDeliveryNote, useConfirmDeliveryNote, useDeliveryNoteTasks, useReassignTask, useSetDeliveryMechanic, useUsersByRole,
+    DRIVER_ROLE_CODES, MECHANIC_ROLE_CODES, type DeliveryMethod,
 } from '@/lib/queries/sales-workflow'
-import { formatDateTime } from '@/lib/utils'
+import { formatDate, formatDateTime } from '@/lib/utils'
 
-type Props = { noteId: string; status: string; invoiced?: boolean }
+type Props = {
+    noteId: string; status: string; invoiced?: boolean
+    method?: DeliveryMethod; courierName?: string | null; trackingNumber?: string | null; needsInstallation?: boolean
+}
 
 /** Panel progres alur: Konfirmasi DO → POD Pengirim → Instalasi Mekanik → Faktur. */
-export function DeliveryWorkflowPanel({ noteId, status, invoiced }: Props) {
+export function DeliveryWorkflowPanel({ noteId, status, invoiced, method = 'INTERNAL', courierName, trackingNumber, needsInstallation = true }: Props) {
     const { hasPermission } = useAuth()
     const { data: tasks = [] } = useDeliveryNoteTasks(noteId)
-    const { data: drivers } = useUsersByRole('DELIVERY_DRIVER')
-    const { data: mechanics } = useUsersByRole('MECHANIC')
+    const { data: drivers } = useUsersByRole(DRIVER_ROLE_CODES)
+    const { data: mechanics } = useUsersByRole(MECHANIC_ROLE_CODES)
     const confirm = useConfirmDeliveryNote()
     const [driverId, setDriverId] = useState('')
     const [mechanicId, setMechanicId] = useState('')
+    const [ship, setShip] = useState({ method, courierName: courierName ?? '', needsInstallation })
+    const external = ship.method === 'EXTERNAL'
+    const ready = external ? !!ship.courierName.trim() : !!driverId && (!ship.needsInstallation || !!mechanicId)
 
     const pod = tasks.find(t => t.task_type === 'DELIVERY')
     const install = tasks.find(t => t.task_type === 'INSTALLATION')
@@ -44,9 +53,9 @@ export function DeliveryWorkflowPanel({ noteId, status, invoiced }: Props) {
 
     const steps = [
         { label: 'DO dikonfirmasi', done: confirmed, info: confirmed ? 'Tugas pengiriman dibuat' : 'Menunggu konfirmasi' },
-        { label: 'POD pengirim', done: pod?.status === 'posted', info: pod ? `${pod.assignee?.full_name ?? 'Belum ditugaskan'}${pod.posted_at ? ` · ${formatDateTime(pod.posted_at)}` : ''}` : '-' },
-        { label: 'Instalasi mekanik', done: install?.status === 'posted', info: install ? `${install.assignee?.full_name ?? 'Belum ditugaskan'}${install.posted_at ? ` · ${formatDateTime(install.posted_at)}` : ''}` : 'Menunggu POD' },
-        { label: 'Faktur', done: !!invoiced, info: invoiced ? 'Sudah difakturkan' : status === 'completed' ? 'Siap difakturkan' : 'Menunggu instalasi' },
+        { label: method === 'EXTERNAL' ? `Bukti kirim (${courierName})` : 'POD pengirim', done: pod?.status === 'posted', info: pod ? `${pod.assignee?.full_name ?? 'Belum ditugaskan'}${pod.posted_at ? ` · ${formatDateTime(pod.posted_at)}` : ''}` : '-' },
+        ...(needsInstallation ? [{ label: 'Instalasi mekanik', done: install?.status === 'posted', info: install ? `${install.assignee?.full_name ?? 'Belum ditugaskan'}${install.posted_at ? ` · ${formatDateTime(install.posted_at)}` : ''}` : 'Menunggu POD' }] : []),
+        { label: 'Faktur', done: !!invoiced, info: invoiced ? 'Sudah difakturkan' : status === 'completed' ? 'Siap difakturkan' : 'Menunggu pengiriman/instalasi' },
     ]
 
     return (
@@ -68,7 +77,8 @@ export function DeliveryWorkflowPanel({ noteId, status, invoiced }: Props) {
                 {status === 'draft' && hasPermission('sales.deliveries.update') && (
                     <div className="space-y-3 rounded-md border bg-amber-50 p-3">
                         <p className="text-xs text-amber-800">DO masih draf. Konfirmasi untuk mengurangi stok dan membuat tugas bagi pengirim.</p>
-                        <div className="space-y-1">
+                        <MethodFields value={ship} onChange={setShip} />
+                        {!external && <div className="space-y-1">
                             <Label>Pengirim *</Label>
                             <Select value={driverId} onValueChange={setDriverId}>
                                 <SelectTrigger><SelectValue placeholder="Pilih pengirim" /></SelectTrigger>
@@ -77,9 +87,9 @@ export function DeliveryWorkflowPanel({ noteId, status, invoiced }: Props) {
                                         : <SelectEmpty>Belum ada pengguna berperan Pengirim</SelectEmpty>}
                                 </SelectContent>
                             </Select>
-                        </div>
-                        <div className="space-y-1">
-                            <Label>Mekanik *</Label>
+                        </div>}
+                        {ship.needsInstallation && <div className="space-y-1">
+                            <Label>Mekanik {external ? '(opsional)' : '*'}</Label>
                             <Select value={mechanicId} onValueChange={setMechanicId}>
                                 <SelectTrigger><SelectValue placeholder="Pilih mekanik" /></SelectTrigger>
                                 <SelectContent>
@@ -87,15 +97,20 @@ export function DeliveryWorkflowPanel({ noteId, status, invoiced }: Props) {
                                         : <SelectEmpty>Belum ada pengguna berperan Mekanik</SelectEmpty>}
                                 </SelectContent>
                             </Select>
-                        </div>
-                        <Button className="w-full" disabled={!driverId || !mechanicId || confirm.isPending}
-                            onClick={() => confirm.mutate({ deliveryNoteId: noteId, driverId, mechanicId })}>
+                        </div>}
+                        <Button className="w-full" disabled={!ready || confirm.isPending}
+                            onClick={() => confirm.mutate({ deliveryNoteId: noteId, driverId, mechanicId, trackingNumber: trackingNumber ?? '', ...ship })}>
                             <Send className="mr-2 h-4 w-4" /> {confirm.isPending ? 'Memproses...' : 'Konfirmasi DO'}
                         </Button>
                     </div>
                 )}
 
                 {canManage && pendingTask && (
+                    <ManualEntry key={pendingTask.id} taskId={pendingTask.id} type={pendingTask.task_type}
+                        external={method === 'EXTERNAL'} courierName={courierName} trackingNumber={trackingNumber} />
+                )}
+
+                {canManage && pendingTask && !(method === 'EXTERNAL' && pendingTask.task_type === 'DELIVERY') && (
                     <div className="space-y-2 border-t pt-3">
                         <Label className="flex items-center gap-1 text-xs"><UserCog className="h-3 w-3" /> Ganti {pendingTask.task_type === 'DELIVERY' ? 'pengirim' : 'mekanik'}</Label>
                         <div className="flex gap-2">
@@ -113,7 +128,7 @@ export function DeliveryWorkflowPanel({ noteId, status, invoiced }: Props) {
                         </div>
                     </div>
                 )}
-                {canManage && status === 'confirmed' && !install && (
+                {canManage && status === 'confirmed' && needsInstallation && !install && (
                     <div className="space-y-2 border-t pt-3">
                         <Label className="text-xs">Ganti mekanik (instalasi)</Label>
                         <Select value="" onValueChange={v => setMechanic.mutate({ deliveryNoteId: noteId, mechanicId: v })}>
@@ -157,14 +172,14 @@ export function DeliveryWorkflowPanel({ noteId, status, invoiced }: Props) {
                 {pod?.status === 'posted' && (
                     <div className="space-y-2 border-t pt-3">
                         <div className="text-sm font-medium">Bukti Pengiriman</div>
-                        <p className="text-xs text-muted-foreground">Penerima: {pod.received_by} — {pod.condition_notes}</p>
+                        <p className="text-xs text-muted-foreground">Penerima: {pod.received_by} — {pod.condition_notes}{pod.is_manual && ` (manual admin, diterima ${formatDate(pod.performed_at)})`}</p>
                         <TaskPhotos taskId={pod.id} readOnly />
                     </div>
                 )}
                 {install?.status === 'posted' && (
                     <div className="space-y-2 border-t pt-3">
                         <div className="text-sm font-medium">Bukti Pengerjaan</div>
-                        <p className="text-xs text-muted-foreground">{install.condition_notes}</p>
+                        <p className="text-xs text-muted-foreground">{install.performed_by_name && `${install.performed_by_name} — `}{install.condition_notes}{install.is_manual && ` (manual admin, dikerjakan ${formatDate(install.performed_at)})`}</p>
                         <TaskPhotos taskId={install.id} readOnly />
                     </div>
                 )}

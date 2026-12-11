@@ -6,6 +6,7 @@ export const PROOF_BUCKET = 'delivery-proofs'
 export const MAX_PROOF_PHOTOS = 3
 
 export type TaskType = 'DELIVERY' | 'INSTALLATION'
+export type DeliveryMethod = 'INTERNAL' | 'EXTERNAL'
 
 export type DeliveryTask = {
     id: string
@@ -45,15 +46,22 @@ function friendlyError(error: unknown, fallback: string): string {
 /* ------------------------------------------------------------------ */
 /* Pengguna yang dapat ditugaskan (Pengirim / Mekanik)                  */
 /* ------------------------------------------------------------------ */
-export function useUsersByRole(roleCode: 'DELIVERY_DRIVER' | 'MECHANIC') {
+export type AssignableRole = 'DELIVERY_DRIVER' | 'FLEET_DRIVER' | 'MECHANIC'
+
+/** Peran yang dapat menerima tugas pengiriman: Pengirim dan Driver (aplikasi mobile). */
+export const DRIVER_ROLE_CODES: AssignableRole[] = ['DELIVERY_DRIVER', 'FLEET_DRIVER']
+export const MECHANIC_ROLE_CODES: AssignableRole[] = ['MECHANIC']
+
+export function useUsersByRole(roleCodes: AssignableRole | AssignableRole[]) {
+    const codes = Array.isArray(roleCodes) ? roleCodes : [roleCodes]
     return useQuery({
-        queryKey: ['users-by-role', roleCode],
+        queryKey: ['users-by-role', ...codes],
         queryFn: async () => {
             const supabase = createClient()
             const { data, error } = await supabase
                 .from('user_roles')
                 .select('user_id, roles!inner(role_code), user_profiles:user_id(id, full_name, is_active)')
-                .eq('roles.role_code', roleCode)
+                .in('roles.role_code', codes)
             if (error) throw error
             const seen = new Set<string>()
             return (data || [])
@@ -70,12 +78,17 @@ export function useUsersByRole(roleCode: 'DELIVERY_DRIVER' | 'MECHANIC') {
 export function useConfirmDeliveryNote() {
     const qc = useQueryClient()
     return useMutation({
-        mutationFn: async (input: { deliveryNoteId: string; driverId: string; mechanicId?: string | null }) => {
+        mutationFn: async (input: { deliveryNoteId: string; driverId: string; mechanicId?: string | null
+            method?: DeliveryMethod; courierName?: string; trackingNumber?: string; needsInstallation?: boolean }) => {
             const supabase = createClient()
             const { data, error } = await supabase.rpc('confirm_delivery_note', {
                 p_delivery_note_id: input.deliveryNoteId,
                 p_driver_user_id: input.driverId,
                 p_mechanic_user_id: input.mechanicId || null,
+                p_method: input.method ?? 'INTERNAL',
+                p_courier_name: input.courierName || null,
+                p_tracking_number: input.trackingNumber || null,
+                p_needs_installation: input.needsInstallation ?? true,
             })
             if (error) throw error
             return data as string
@@ -83,7 +96,7 @@ export function useConfirmDeliveryNote() {
         onSuccess: () => {
             ;['delivery-notes', 'delivery-note', 'sales-orders', 'sales-order', 'delivery-tasks', 'inventory-stock', 'inventory-transactions']
                 .forEach(k => qc.invalidateQueries({ queryKey: [k] }))
-            toast.success('DO dikonfirmasi. Tugas pengiriman telah dibuat untuk pengirim.')
+            toast.success('DO dikonfirmasi.')
         },
         onError: (e) => toast.error(friendlyError(e, 'Gagal mengonfirmasi DO')),
     })
@@ -103,9 +116,24 @@ const TASK_SELECT = `
     )
 `
 
+/**
+ * Tugas dibuat oleh orang kantor (konfirmasi DO / posting POD), bukan oleh pemegang ponsel.
+ * Default global (data dianggap segar 5 menit, tanpa refetch saat fokus) membuat tugas baru tidak
+ * muncul di aplikasi mobile. Daftar tugas karena itu selalu diambil ulang saat dibuka, saat aplikasi
+ * kembali difokuskan, dan berkala.
+ */
+const FRESH_TASKS = {
+    staleTime: 0,
+    refetchOnMount: 'always' as const,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: 30_000,
+}
+
 export function useDeliveryTasks(type: TaskType, scope: 'mine' | 'all') {
     return useQuery({
         queryKey: ['delivery-tasks', type, scope],
+        ...FRESH_TASKS,
         queryFn: async () => {
             const supabase = createClient()
             let q = supabase.from('delivery_tasks').select(TASK_SELECT).eq('task_type', type)
@@ -122,10 +150,33 @@ export function useDeliveryTasks(type: TaskType, scope: 'mine' | 'all') {
     })
 }
 
+/** Jumlah tugas "menunggu" milik pengguna login, per jenis tugas (untuk beranda mobile). */
+export function useMyPendingTaskCounts(enabled: { delivery: boolean; installation: boolean }) {
+    return useQuery({
+        queryKey: ['delivery-tasks', 'my-pending-counts', enabled.delivery, enabled.installation],
+        ...FRESH_TASKS,
+        enabled: enabled.delivery || enabled.installation,
+        queryFn: async () => {
+            const supabase = createClient()
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return { DELIVERY: 0, INSTALLATION: 0 }
+            const { data, error } = await supabase.from('delivery_tasks')
+                .select('task_type')
+                .eq('assignee_id', user.id).eq('status', 'pending')
+            if (error) throw error
+            const counts = { DELIVERY: 0, INSTALLATION: 0 }
+            for (const t of data || []) counts[(t as { task_type: TaskType }).task_type]++
+            return counts
+        },
+    })
+}
+
 export function useDeliveryTask(id: string) {
     return useQuery({
         queryKey: ['delivery-tasks', 'detail', id],
         enabled: !!id,
+        staleTime: 0,
+        refetchOnMount: 'always',
         queryFn: async () => {
             const supabase = createClient()
             const { data, error } = await supabase.from('delivery_tasks').select(TASK_SELECT).eq('id', id).single()
@@ -298,12 +349,13 @@ export function useDeliveryNoteTasks(deliveryNoteId: string) {
         enabled: !!deliveryNoteId,
         queryFn: async () => {
             const { data, error } = await createClient().from('delivery_tasks')
-                .select('id, task_type, status, posted_at, condition_notes, received_by, assignee:assignee_id ( full_name )')
+                .select('id, task_type, status, posted_at, condition_notes, received_by, is_manual, performed_at, performed_by_name, assignee:assignee_id ( full_name )')
                 .eq('delivery_note_id', deliveryNoteId)
             if (error) throw error
             return (data || []) as unknown as {
                 id: string; task_type: TaskType; status: string; posted_at: string | null
                 condition_notes: string | null; received_by: string | null; assignee: { full_name: string } | null
+                is_manual: boolean; performed_at: string | null; performed_by_name: string | null
             }[]
         },
     })
@@ -361,5 +413,25 @@ export function useSetDeliveryMechanic() {
             toast.success('Mekanik diganti')
         },
         onError: (e) => toast.error(friendlyError(e, 'Gagal mengganti mekanik')),
+    })
+}
+
+/** Admin mengisi bukti kirim / hasil instalasi tanpa aplikasi mobile. */
+export function usePostTaskManual() {
+    const qc = useQueryClient()
+    return useMutation({
+        mutationFn: async (i: { taskId: string; date: string; notes: string; person: string; courierName?: string; trackingNumber?: string }) => {
+            const { error } = await createClient().rpc('post_task_manual', {
+                p_task_id: i.taskId, p_date: i.date, p_notes: i.notes, p_person: i.person,
+                p_courier_name: i.courierName || null, p_tracking_number: i.trackingNumber || null,
+            })
+            if (error) throw error
+        },
+        onSuccess: () => {
+            ;['delivery-tasks', 'delivery-notes', 'delivery-note', 'sales-orders', 'sales-order', 'invoiceable-deliveries', 'sales-pipeline']
+                .forEach(k => qc.invalidateQueries({ queryKey: [k] }))
+            toast.success('Bukti berhasil disimpan')
+        },
+        onError: (e) => toast.error(friendlyError(e, 'Gagal menyimpan bukti')),
     })
 }

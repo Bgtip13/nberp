@@ -27,6 +27,8 @@ Urutan di bawah **tidak boleh dibalik**.
 | 5 | `supabase/patches/007-penyempurnaan-alur.sql` | **Wajib.** Pembatalan DO, ganti pengirim, perbaikan gudang pesanan |
 | 6 | `supabase/patches/008-onboarding-sederhana.sql` | **Wajib.** Aktivasi 1 halaman, gudang otomatis, branding (nama & logo), bucket logo, penutupan celah pendaftaran |
 | 7 | `supabase/patches/009-peran-lengkap.sql` | **Wajib.** 11 peran siap pakai (Manajer, Akuntan, Kasir, dst.) + izin bawaannya |
+| 8 | `supabase/patches/012-tugas-mobile.sql` | **Wajib.** Tugas surat jalan sampai ke aplikasi mobile: izin Driver, mekanik wajib, perbaikan data tugas lama |
+| 9 | `supabase/patches/013-ekspedisi-luar.sql` | **Wajib.** Ekspedisi luar dan pengisian bukti kirim/instalasi manual oleh admin |
 
 Patch `001`–`004` hanya untuk database **lama** (dibuat sebelum lokalisasi Indonesia). Database baru tidak memerlukannya.
 

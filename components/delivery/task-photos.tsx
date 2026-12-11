@@ -11,7 +11,7 @@ import {
  * Unggah bukti foto (maks 3). Di ponsel membuka kamera belakang langsung.
  * `readOnly` dipakai untuk menampilkan bukti yang sudah diposting.
  */
-export function TaskPhotos({ taskId, readOnly = false }: { taskId: string; readOnly?: boolean }) {
+export function TaskPhotos({ taskId, readOnly = false, optional = false }: { taskId: string; readOnly?: boolean; optional?: boolean }) {
     const { data: photos = [], isLoading } = useTaskPhotos(taskId)
     const upload = useUploadTaskPhoto(taskId)
     const remove = useRemoveTaskPhoto(taskId)
@@ -34,7 +34,7 @@ export function TaskPhotos({ taskId, readOnly = false }: { taskId: string; readO
                 {!readOnly && (
                     <>
                         <input
-                            ref={input} type="file" accept="image/*" capture="environment" multiple hidden
+                            ref={input} type="file" accept="image/*" capture={optional ? undefined : 'environment'} multiple hidden
                             onChange={e => onPick(e.target.files)}
                         />
                         <Button type="button" size="sm" variant="outline" disabled={full || upload.isPending}
@@ -64,7 +64,7 @@ export function TaskPhotos({ taskId, readOnly = false }: { taskId: string; readO
                 ))}
                 {!isLoading && photos.length === 0 && (
                     <div className="col-span-3 flex flex-col items-center gap-1 rounded-md border border-dashed py-6 text-xs text-muted-foreground">
-                        <ImagePlus className="h-6 w-6" /> Belum ada foto. Minimal 1 foto wajib diunggah.
+                        <ImagePlus className="h-6 w-6" /> {readOnly ? 'Tidak ada foto.' : optional ? 'Belum ada foto (opsional).' : 'Belum ada foto. Minimal 1 foto wajib diunggah.'}
                     </div>
                 )}
             </div>

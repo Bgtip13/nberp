@@ -28,7 +28,19 @@ export async function uploadCompanyLogo(admin: SupabaseClient, file: File): Prom
     const { error: uploadError } = await admin.storage
         .from(LOGO_BUCKET)
         .upload(path, file, { contentType: file.type, upsert: false })
-    if (uploadError) throw new Error('Gagal mengunggah logo: ' + uploadError.message)
+    if (uploadError) {
+        // "Invalid tenant id" berasal dari layanan Storage, bukan dari kode unggah: alamat Supabase
+        // yang dipakai server tidak dikenali sebagai proyek (alamat salah/berubah, atau proxy
+        // meneruskan Host yang berbeda). Beri petunjuk yang bisa ditindaklanjuti.
+        if (/tenant/i.test(uploadError.message)) {
+            throw new Error(
+                'Penyimpanan Supabase menolak alamat proyek (invalid tenant id). ' +
+                'Periksa NEXT_PUBLIC_SUPABASE_URL di server: harus persis https://<ref-proyek>.supabase.co ' +
+                '(tanpa /rest/v1 atau garis miring di akhir), lalu deploy ulang.'
+            )
+        }
+        throw new Error('Gagal mengunggah logo: ' + uploadError.message)
+    }
 
     const { data } = admin.storage.from(LOGO_BUCKET).getPublicUrl(path)
     const url = data.publicUrl

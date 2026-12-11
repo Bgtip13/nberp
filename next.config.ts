@@ -125,7 +125,8 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            // kamera (foto bukti POD/instalasi) dan lokasi (perjalanan) dipakai aplikasi mobile milik sendiri
+            value: 'camera=(self), microphone=(), geolocation=(self)',
           },
           {
             key: 'Cross-Origin-Opener-Policy',

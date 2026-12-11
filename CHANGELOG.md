@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Ditambahkan — ekspedisi luar & pengisian manual
+- DO dapat memakai ekspedisi luar (nama ekspedisi, no. resi) tanpa akun pengirim; instalasi dapat ditiadakan.
+- Admin dapat mengisi bukti kirim dan hasil instalasi di halaman DO (foto opsional) sampai siap difakturkan.
+- Patch `013`.
+
+### Diperbaiki — alur surat jalan (DO) ke aplikasi mobile
+- Login dan halaman utama kini mengarahkan **Pengirim, Mekanik, Driver, dan Sales Lapangan** ke aplikasi mobile (sebelumnya hanya peran bernama "driver" dan Sales; Pengirim & Mekanik jatuh ke dashboard kantor).
+- Aplikasi mobile punya menu **Tugas** (`/mobile/tasks`): daftar tugas pengiriman (POD) dan instalasi milik pengguna, detail tugas, unggah foto bukti, dan posting. Beranda menampilkan jumlah tugas yang menunggu.
+- Menu bawah mobile mengikuti izin peran; Pengirim/Mekanik tidak lagi dipaksa memilih kendaraan.
+- Daftar tugas selalu diambil ulang (saat dibuka, saat fokus, tiap 30 detik) sehingga tugas baru dari kantor langsung muncul.
+- Peran **Driver** (`FLEET_DRIVER`) kini dapat dipilih sebagai pengirim dan mendapat izin `delivery.tasks.view/post`.
+- Patch `012`: mekanik wajib saat konfirmasi DO, peran petugas diperiksa, POD ditolak bila DO tanpa mekanik, dan data lama diperbaiki (tugas tanpa petugas / hilang).
+- Kuantitas pada DO yang dibatalkan tidak lagi dihitung sebagai "sudah terkirim" saat membuat DO baru.
+- Header `Permissions-Policy` tidak lagi memblokir kamera dan lokasi untuk aplikasi sendiri (sebelumnya `geolocation=()` mematikan pelacakan perjalanan).
+
 ### Diubah
 - Aktivasi pelanggan disederhanakan: halaman `/onboarding` (nama perusahaan, logo, akun admin) menggantikan `bootstrap-admin.sql`.
 - Tombol "Daftar" di halaman login dihapus; patch `008` menutup celah baca data oleh akun tanpa profil.

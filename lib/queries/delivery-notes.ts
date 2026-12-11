@@ -12,6 +12,9 @@ export type CreateDeliveryNoteInput = {
     driver_name?: string
     notes?: string
     status?: DeliveryNote['status']
+    delivery_method?: 'INTERNAL' | 'EXTERNAL'
+    courier_name?: string | null
+    needs_installation?: boolean
     items: {
         sales_order_item_id: string
         product_id: string
@@ -109,6 +112,9 @@ export function useCreateDeliveryNote() {
                     tracking_number: input.tracking_number || null,
                     driver_name: input.driver_name || null,
                     delivery_address: order.delivery_address,
+                    delivery_method: input.delivery_method ?? 'INTERNAL',
+                    courier_name: input.courier_name || null,
+                    needs_installation: input.needs_installation ?? true,
                     notes: input.notes || null,
                     created_by: user.id
                 })

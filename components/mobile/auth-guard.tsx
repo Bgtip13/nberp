@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
+import { needsVehicle } from '@/lib/utils/role-routing'
 
 export function MobileAuthGuard({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true)
@@ -12,30 +13,34 @@ export function MobileAuthGuard({ children }: { children: React.ReactNode }) {
     const supabase = createClient()
 
     useEffect(() => {
+        let cancelled = false
         const check = async () => {
             const { data: { session } } = await supabase.auth.getSession()
+            if (cancelled) return
             if (!session) {
                 router.replace('/login')
                 return
             }
 
-            // If on select-vehicle, just show it (we let that page handle its own logic)
+            // Halaman pilih kendaraan mengatur logikanya sendiri
             if (pathname === '/mobile/select-vehicle') {
                 setLoading(false)
                 return
             }
 
-            // Verify vehicle selection
-            // Check cookie
-            const match = document.cookie.match(/driver_vehicle_id=([^;]+)/)
-            if (!match) {
-                // Double check localStorage as backup
-                const local = localStorage.getItem('driver_vehicle_id') // Not implemented in select-page but standard backup
-                if (!local) {
-                    router.replace('/mobile/select-vehicle')
-                    return
-                } else {
-                    // Restore cookie?
+            // Pilih kendaraan hanya wajib bagi peran yang memakai perjalanan/BBM/penjualan keliling.
+            // Pengirim dan Mekanik cukup mengerjakan tugas, jadi tidak boleh tertahan di sini.
+            const { data: roles } = await supabase.rpc('get_user_roles', { p_user_id: session.user.id })
+            if (cancelled) return
+
+            if (needsVehicle(roles)) {
+                const match = document.cookie.match(/driver_vehicle_id=([^;]+)/)
+                if (!match) {
+                    const local = localStorage.getItem('driver_vehicle_id')
+                    if (!local) {
+                        router.replace('/mobile/select-vehicle')
+                        return
+                    }
                     document.cookie = `driver_vehicle_id=${local}; path=/; max-age=31536000; SameSite=Lax`
                 }
             }
@@ -43,6 +48,8 @@ export function MobileAuthGuard({ children }: { children: React.ReactNode }) {
             setLoading(false)
         }
         check()
+        return () => { cancelled = true }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname, router])
 
     if (loading) {

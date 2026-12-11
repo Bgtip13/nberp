@@ -27,9 +27,10 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { format } from 'date-fns'
 import { useCreateDeliveryNote } from '@/lib/queries/delivery-notes'
-import { useConfirmDeliveryNote, useUsersByRole } from '@/lib/queries/sales-workflow'
+import { useConfirmDeliveryNote, useUsersByRole, DRIVER_ROLE_CODES, MECHANIC_ROLE_CODES } from '@/lib/queries/sales-workflow'
 import { useSalesOrders, useSalesOrder } from '@/lib/queries/sales-orders'
 import { toast } from 'sonner'
+import { MethodFields, type Shipping } from '@/components/delivery/method-fields'
 import { createClient } from '@/lib/supabase/client'
 
 export default function NewDeliveryNotePage() {
@@ -41,10 +42,12 @@ export default function NewDeliveryNotePage() {
 
     const createDeliveryNote = useCreateDeliveryNote()
     const confirmDelivery = useConfirmDeliveryNote()
-    const { data: drivers } = useUsersByRole('DELIVERY_DRIVER')
-    const { data: mechanics } = useUsersByRole('MECHANIC')
+    const { data: drivers } = useUsersByRole(DRIVER_ROLE_CODES)
+    const { data: mechanics } = useUsersByRole(MECHANIC_ROLE_CODES)
     const [driverId, setDriverId] = useState('')
     const [mechanicId, setMechanicId] = useState('')
+    const [ship, setShip] = useState<Shipping>({ method: 'INTERNAL', courierName: '', needsInstallation: true })
+    const external = ship.method === 'EXTERNAL'
     const { data: orders } = useSalesOrders()
     const supabase = createClient()
 
@@ -76,6 +79,7 @@ export default function NewDeliveryNotePage() {
                 .from('delivery_note_items')
                 .select('sales_order_item_id, quantity_delivered, delivery_notes!inner(sales_order_id)')
                 .eq('delivery_notes.sales_order_id', selectedOrder.id)
+                .neq('delivery_notes.status', 'cancelled')
 
             if (error) {
                 console.warn('Failed to load delivered quantities:', error)
@@ -130,11 +134,15 @@ export default function NewDeliveryNotePage() {
             toast.error('Kuantitas kirim melebihi sisa pesanan')
             return
         }
-        if (confirm && !driverId) {
+        if (confirm && external && !ship.courierName.trim()) {
+            toast.error('Isi nama ekspedisi')
+            return
+        }
+        if (confirm && !external && !driverId) {
             toast.error('Pilih pengirim sebelum mengonfirmasi DO')
             return
         }
-        if (confirm && !mechanicId) {
+        if (confirm && !external && ship.needsInstallation && !mechanicId) {
             toast.error('Pilih mekanik yang akan melakukan instalasi')
             return
         }
@@ -148,6 +156,9 @@ export default function NewDeliveryNotePage() {
                 driver_name: driverName,
                 tracking_number: trackingNumber,
                 notes,
+                delivery_method: ship.method,
+                courier_name: external ? ship.courierName.trim() : null,
+                needs_installation: ship.needsInstallation,
                 items: validItems.map(i => ({
                     sales_order_item_id: i.sales_order_item_id,
                     product_id: i.product_id,
@@ -155,7 +166,7 @@ export default function NewDeliveryNotePage() {
                 }))
             })
             if (confirm) {
-                await confirmDelivery.mutateAsync({ deliveryNoteId: note.id, driverId, mechanicId })
+                await confirmDelivery.mutateAsync({ deliveryNoteId: note.id, driverId, mechanicId, trackingNumber, ...ship })
             }
             router.push('/dashboard/sales/deliveries')
         } catch (error) {
@@ -295,7 +306,8 @@ export default function NewDeliveryNotePage() {
                                     rows={4}
                                 />
                             </div>
-                            <div className="space-y-2">
+                            <MethodFields value={ship} onChange={setShip} />
+                            {!external && <div className="space-y-2">
                                 <Label>Pengirim *</Label>
                                 <Select value={driverId} onValueChange={setDriverId}>
                                     <SelectTrigger><SelectValue placeholder="Pilih pengirim" /></SelectTrigger>
@@ -305,9 +317,9 @@ export default function NewDeliveryNotePage() {
                                         )) : <SelectEmpty>Belum ada pengguna berperan Pengirim (Pengaturan → Pengguna)</SelectEmpty>}
                                     </SelectContent>
                                 </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Mekanik (instalasi) *</Label>
+                            </div>}
+                            {ship.needsInstallation && <div className="space-y-2">
+                                <Label>Mekanik (instalasi) {external ? '(opsional)' : '*'}</Label>
                                 <Select value={mechanicId} onValueChange={setMechanicId}>
                                     <SelectTrigger><SelectValue placeholder="Pilih mekanik" /></SelectTrigger>
                                     <SelectContent>
@@ -316,7 +328,7 @@ export default function NewDeliveryNotePage() {
                                         )) : <SelectEmpty>Belum ada pengguna berperan Mekanik (Pengaturan → Pengguna)</SelectEmpty>}
                                     </SelectContent>
                                 </Select>
-                            </div>
+                            </div>}
                             <Button
                                 className="w-full"
                                 onClick={() => handleSubmit(true)}
@@ -335,7 +347,7 @@ export default function NewDeliveryNotePage() {
                                 Simpan sebagai Draf
                             </Button>
                             <p className="text-xs text-muted-foreground">
-                                Setelah dikonfirmasi, stok berkurang dan tugas pengiriman muncul di akun pengirim.
+                                Setelah dikonfirmasi, stok berkurang. Bukti kirim diisi pengirim lewat aplikasi, atau manual oleh admin di halaman DO.
                             </p>
                         </CardContent>
                     </Card>

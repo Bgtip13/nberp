@@ -23,13 +23,14 @@ const COPY: Record<TaskType, { title: string; subtitle: string; base: string; em
     },
 }
 
-export function TaskList({ type }: { type: TaskType }) {
+export function TaskList({ type, basePath }: { type: TaskType; basePath?: string }) {
     const { hasPermission, isAdmin } = useAuth()
     const canSeeAll = isAdmin() || hasPermission(COPY[type].manage)
     const [showAll, setShowAll] = useState(false)
     const [onlyPending, setOnlyPending] = useState(true)
     const { data: tasks = [], isLoading, error } = useDeliveryTasks(type, canSeeAll && showAll ? 'all' : 'mine')
     const copy = COPY[type]
+    const base = basePath ?? copy.base
     const rows = tasks.filter(t => (onlyPending ? t.status === 'pending' : true))
 
     return (
@@ -61,15 +62,15 @@ export function TaskList({ type }: { type: TaskType }) {
                     const dn = t.delivery_notes
                     const address = dn?.delivery_address || dn?.sales_orders?.delivery_address || dn?.customers?.address
                     return (
-                        <Link key={t.id} href={`${copy.base}/${t.id}`}>
+                        <Link key={t.id} href={`${base}/${t.id}`}>
                             <Card className="transition-colors hover:bg-slate-50">
                                 <CardContent className="flex items-center gap-3 p-4">
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-semibold">{dn?.delivery_note_number}</span>
                                             <Badge variant={t.status === 'posted' ? 'default' : 'secondary'}
-                                                className={t.status === 'posted' ? 'bg-green-600' : 'bg-amber-100 text-amber-800'}>
-                                                {t.status === 'posted' ? 'Sudah diposting' : 'Menunggu'}
+                                                className={t.status === 'posted' ? 'bg-green-600' : t.status === 'cancelled' ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800'}>
+                                                {t.status === 'posted' ? 'Sudah diposting' : t.status === 'cancelled' ? 'Dibatalkan' : 'Menunggu'}
                                             </Badge>
                                             {canSeeAll && showAll && <span className="text-xs text-muted-foreground">{t.assignee?.full_name ?? 'Belum ditugaskan'}</span>}
                                         </div>
