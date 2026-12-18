@@ -1,32 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Edit, Eye, Trash2, CreditCard } from 'lucide-react'
+import { Edit, Eye, MoreVertical, Trash2 } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import Link from 'next/link'
 import type { Customer } from '@/lib/types/database'
 import { CustomerDialog } from './customer-dialog'
 import { useDeleteCustomer } from '@/lib/queries/customers'
 import { toast } from 'sonner'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 interface CustomersTableProps {
     customers: Customer[]
@@ -111,35 +95,28 @@ export function CustomersTable({ customers, isLoading }: CustomersTableProps) {
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <div className="flex items-center justify-end gap-2">
-                                        <Button variant="outline" size="sm" asChild>
-                                            <Link href={`/dashboard/sales/customers/${customer.id}`}>
-                                                <Eye className="mr-2 h-4 w-4" />
-                                                Lihat
-                                            </Link>
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => {
-                                                setSelectedCustomer(customer)
-                                                setIsEditDialogOpen(true)
-                                            }}
-                                        >
-                                            <Edit className="mr-2 h-4 w-4" />
-                                            Ubah
-                                        </Button>
-                                        <Button
-                                            variant="destructive"
-                                            size="sm"
-                                            onClick={() => {
-                                                setSelectedCustomer(customer)
-                                                setIsDeleteDialogOpen(true)
-                                            }}
-                                        >
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            Hapus
-                                        </Button>
+                                    <div className="flex items-center justify-end">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button type="button" aria-label="Aksi" className="rounded p-1.5 text-slate-500 hover:bg-slate-200"><MoreVertical className="h-4 w-4" /></button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="w-48">
+                                                <DropdownMenuItem asChild>
+                                                    <Link href={`/dashboard/sales/customers/${customer.id}`}>
+                                                        <Eye className="mr-2 h-4 w-4" />
+                                                        Lihat
+                                                    </Link>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => { setSelectedCustomer(customer); setIsEditDialogOpen(true) }}>
+                                                    <Edit className="mr-2 h-4 w-4" />
+                                                    Ubah
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => { setSelectedCustomer(customer); setIsDeleteDialogOpen(true) }}>
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    Hapus
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </div>
                                 </TableCell>
                             </TableRow>

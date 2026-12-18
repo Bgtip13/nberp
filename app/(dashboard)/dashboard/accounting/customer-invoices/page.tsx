@@ -1,38 +1,22 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter } from '@/components/erp/accurate-list'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useCustomerInvoices, useApproveCustomerInvoice } from '@/lib/queries/customer-invoices-accounting'
 import { useCreateReceiptVoucher } from '@/lib/queries/receipt-vouchers'
 import { useBankAccounts } from '@/lib/queries/bank-accounts'
 import { PermissionGuard } from '@/components/permission-guard'
-import { FileText, Plus, CheckCircle, Eye, Download, Printer, CreditCard } from 'lucide-react'
-import Link from 'next/link'
+import { Eye, Download, Printer, CreditCard } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { formatDate, formatCurrency } from '@/lib/utils'
+import { formatDate, formatCurrency, formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { generateInvoicePDF } from '@/lib/utils/export'
-import { useMemo, useState } from 'react'
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from '@/components/ui/dialog'
+import { useState } from 'react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
-import { ListSortControls } from '@/components/list-sort-controls'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getCompanyInfo } from '@/lib/company-info'
 import { statusLabel } from '@/lib/status-labels'
 
@@ -56,30 +40,6 @@ function CustomerInvoicesContent() {
     const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'BANK_TRANSFER' | 'CHEQUE'>('CASH')
     const [bankAccountId, setBankAccountId] = useState<string>('')
     const [paymentAmount, setPaymentAmount] = useState('')
-    const [sortBy, setSortBy] = useState('created_at')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
-
-    const sortedInvoices = useMemo(() => {
-        const data = invoices ? [...invoices] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            created_at: (row) => new Date(row.created_at || row.invoice_date).getTime(),
-            invoice_date: (row) => new Date(row.invoice_date).getTime(),
-            due_date: (row) => new Date(row.due_date).getTime(),
-            invoice_number: (row) => String(row.invoice_number || ''),
-            total_amount: (row) => Number(row.total_amount || 0),
-            amount_due: (row) => Number(row.amount_due || 0),
-            payment_status: (row) => String(row.payment_status || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.created_at
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [invoices, sortBy, sortOrder])
 
     const handleDownload = async (invoiceId: string) => {
         const { data: invoice, error } = await supabase
@@ -246,183 +206,58 @@ function CustomerInvoicesContent() {
         return colors[status] || 'bg-gray-100 text-gray-800'
     }
 
+    type Row = NonNullable<typeof invoices>[number]
+    const rows = invoices || []
+    const dueOf = (i: Row) => Number(i.amount_due ?? (i.total_amount || 0) - ((i as any).amount_received || 0))
+    const totalDue = rows.reduce((sum, i) => sum + Number(i.amount_due || 0), 0)
+    const unpaidCount = rows.filter(i => i.payment_status === 'unpaid').length
+
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Faktur Pelanggan</h1>
-                    <p className="text-muted-foreground">Kelola piutang usaha</p>
-                </div>
-                <Button asChild>
-                    <Link href="/dashboard/accounting/customer-invoices/new">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Faktur Baru
-                    </Link>
-                </Button>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-4">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Faktur</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{invoices?.length || 0}</div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Piutang</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            Rp {invoices?.reduce((sum, inv) => sum + Number(inv.amount_due || 0), 0).toLocaleString('id-ID') || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Belum Dibayar</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {invoices?.filter(i => i.payment_status === 'unpaid').length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Lewat Jatuh Tempo</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {invoices?.filter(i => i.payment_status === 'overdue').length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">Semua Faktur Pelanggan</CardTitle>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <CardDescription>Lihat dan kelola faktur pelanggan</CardDescription>
-                        <ListSortControls
-                            sortBy={sortBy}
-                            sortOrder={sortOrder}
-                            onSortByChange={setSortBy}
-                            onSortOrderChange={setSortOrder}
-                            options={[
-                                { value: 'created_at', label: 'Tanggal Dibuat' },
-                                { value: 'invoice_date', label: 'Tanggal Faktur' },
-                                { value: 'due_date', label: 'Jatuh Tempo' },
-                                { value: 'invoice_number', label: 'No. Faktur' },
-                                { value: 'total_amount', label: 'Total Jumlah' },
-                                { value: 'amount_due', label: 'Sisa Tagihan' },
-                                { value: 'payment_status', label: 'Status Pembayaran' },
-                            ]}
-                        />
+        <>
+            <AccurateList<Row>
+                title="Faktur Pelanggan"
+                rows={rows}
+                loading={isLoading}
+                newHref="/dashboard/accounting/customer-invoices/new"
+                newLabel="Faktur baru"
+                queryKeys={[['customer-invoices-accounting']]}
+                exportName="Faktur_Pelanggan"
+                emptyText="Faktur tidak ditemukan"
+                rowHref={i => `/dashboard/accounting/customer-invoices/${i.id || i.invoice_number}`}
+                search={i => `${i.invoice_number} ${(i as any).customers?.name || ''}`}
+                defaultSort={{ key: 'invoice_date', order: 'desc' }}
+                toolbarExtra={
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
+                        <span>Total piutang: <b className="tabular-nums text-slate-900">{formatCurrency(totalDue)}</b></span>
+                        <span>Belum dibayar: <b className="text-slate-900">{unpaidCount}</b></span>
                     </div>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                        <div className="text-center py-8 text-muted-foreground">Memuat faktur...</div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>No. Faktur</TableHead>
-                                        <TableHead>Pelanggan</TableHead>
-                                        <TableHead>Sumber Penjualan</TableHead>
-                                        <TableHead>Tanggal Faktur</TableHead>
-                                        <TableHead>Jatuh Tempo</TableHead>
-                                        <TableHead className="text-right">Total Jumlah</TableHead>
-                                        <TableHead className="text-right">Sisa Tagihan</TableHead>
-                                        <TableHead>Status Pembayaran</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {sortedInvoices?.map((invoice) => {
-                                        const isPaid = Number(invoice.amount_due || 0) <= 0
-                                        return (
-                                            <TableRow key={invoice.id}>
-                                                <TableCell className="font-mono font-medium">{invoice.invoice_number}</TableCell>
-                                                <TableCell>{(invoice as any).customers?.name}</TableCell>
-                                                <TableCell>{(invoice as any).sales_source || '-'}</TableCell>
-                                                <TableCell>{formatDate(invoice.invoice_date)}</TableCell>
-                                                <TableCell>{formatDate(invoice.due_date)}</TableCell>
-                                        <TableCell className="text-right font-mono">
-                                            {formatCurrency(Number(invoice.total_amount || 0))}
-                                        </TableCell>
-                                        <TableCell className="text-right font-mono">
-                                            {formatCurrency(Number(invoice.amount_due ?? (invoice.total_amount || 0) - (invoice.amount_received || 0)))}
-                                        </TableCell>
-                                                <TableCell>
-                                                    <Badge className={getPaymentStatusBadge(invoice.payment_status)} variant="outline">
-                                                        {statusLabel(invoice.payment_status)}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Badge className={getStatusBadge(invoice.status)} variant="outline">
-                                                        {statusLabel(invoice.status)}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => {
-                                                                const targetId = invoice.id || invoice.invoice_number
-                                                                if (!targetId) {
-                                                                    toast.error('Referensi faktur tidak ditemukan')
-                                                                    return
-                                                                }
-                                                                router.push(`/dashboard/accounting/customer-invoices/${targetId}`)
-                                                            }}
-                                                        >
-                                                            <Eye className="mr-2 h-4 w-4" />
-                                                            Lihat Rincian
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => openPayment(invoice)}
-                                                            disabled={isPaid}
-                                                            title={isPaid ? 'Invoice is already fully paid' : 'Record payment'}
-                                                        >
-                                                            <CreditCard className="mr-2 h-4 w-4" />
-                                                            Catat Pembayaran
-                                                        </Button>
-                                                        <Button size="sm" variant="outline" onClick={() => handlePrint(invoice.id)}>
-                                                            <Printer className="mr-2 h-4 w-4" />
-                                                            Cetak
-                                                        </Button>
-                                                        <Button size="sm" variant="outline" onClick={() => handleDownload(invoice.id)}>
-                                                            <Download className="mr-2 h-4 w-4" />
-                                                            Unduh
-                                                        </Button>
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        )
-                                    })}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                }
+                filters={[
+                    dateFilter<Row>('Tanggal', i => i.invoice_date),
+                    entityFilter<Row>('customer', 'Pelanggan', rows, i => (i as any).customer_id, i => (i as any).customers?.name),
+                    fieldFilter<Row>('pay', 'Pembayaran', ['unpaid', 'partial', 'paid', 'overdue'], i => i.payment_status),
+                ]}
+                columns={[
+                    { key: 'invoice_number', label: 'Nomor #', width: 'w-44', render: i => i.invoice_number, sort: i => i.invoice_number || '' },
+                    { key: 'invoice_date', label: 'Tanggal', width: 'w-32', render: i => formatDate(i.invoice_date), sort: i => new Date(i.invoice_date).getTime(), csv: i => formatDate(i.invoice_date) },
+                    { key: 'customer', label: 'Pelanggan', render: i => (i as any).customers?.name || '-', sort: i => ((i as any).customers?.name || '').toLowerCase() },
+                    { key: 'source', label: 'Sumber', width: 'w-32', optional: true, render: i => (i as any).sales_source || '-', sort: i => (i as any).sales_source || '' },
+                    { key: 'due_date', label: 'Jatuh Tempo', width: 'w-32', optional: true, render: i => formatDate(i.due_date), sort: i => new Date(i.due_date).getTime(), csv: i => formatDate(i.due_date) },
+                    { key: 'status', label: 'Status', width: 'w-36', render: i => <StatusBy status={i.status} />, sort: i => statusLabel(i.status), csv: i => statusLabel(i.status) },
+                    { key: 'pay', label: 'Pembayaran', width: 'w-36', render: i => <StatusBy status={i.payment_status} />, sort: i => i.payment_status || '', csv: i => statusLabel(i.payment_status) },
+                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: i => formatNumber(Number(i.total_amount || 0), 0), sort: i => Number(i.total_amount || 0), csv: i => i.total_amount },
+                    { key: 'amount_due', label: 'Sisa', width: 'w-40', align: 'right', render: i => formatNumber(dueOf(i), 0), sort: i => dueOf(i), csv: i => dueOf(i) },
+                ]}
+                rowActions={i => {
+                    const isPaid = Number(i.amount_due || 0) <= 0
+                    return [
+                        { label: 'Lihat rincian', icon: <Eye className="h-4 w-4" />, href: `/dashboard/accounting/customer-invoices/${i.id || i.invoice_number}` },
+                        { label: 'Catat pembayaran', icon: <CreditCard className="h-4 w-4" />, disabled: isPaid, title: isPaid ? 'Faktur sudah lunas' : undefined, onClick: () => openPayment(i) },
+                        { label: 'Cetak', icon: <Printer className="h-4 w-4" />, onClick: () => handlePrint(i.id) },
+                        { label: 'Unduh', icon: <Download className="h-4 w-4" />, onClick: () => handleDownload(i.id) },
+                    ]
+                }}
+            />
 
             <Dialog open={paymentOpen} onOpenChange={setPaymentOpen}>
                 <DialogContent className="sm:max-w-[425px]">
@@ -491,6 +326,7 @@ function CustomerInvoicesContent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+        
+        </>
     )
 }

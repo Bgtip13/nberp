@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft, Printer, Download } from 'lucide-react'
@@ -23,9 +24,11 @@ import { statusLabel } from '@/lib/status-labels'
 
 export default function SalesReturnDetailsPage() {
     return (
+        <AccDocFrame listHref="/dashboard/sales/returns" title="Rincian">
         <PermissionGuard permission="sales.returns.read">
             <SalesReturnDetailsContent />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }
 

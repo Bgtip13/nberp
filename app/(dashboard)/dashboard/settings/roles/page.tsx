@@ -1,5 +1,6 @@
 'use client';
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import React, { useState, useEffect } from 'react';
 import { Shield, Plus, Save, Trash2, Check, ChevronRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -189,13 +190,7 @@ function RoleManagementContent() {
     })();
 
     return (
-        <div className="h-[calc(100vh-112px)] flex flex-col space-y-4 overflow-hidden">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Manajemen Peran</h1>
-                    <p className="text-muted-foreground">Tentukan peran dan atur izin akses secara rinci.</p>
-                </div>
-                <div className="flex items-center gap-2">
+        <AccListFrame title="Manajemen Peran" toolbarExtra={<><div className="flex items-center gap-2">
                     {isAdmin() && (
                         <Button
                             variant="outline"
@@ -212,8 +207,7 @@ function RoleManagementContent() {
                             Peran Baru
                         </Button>
                     </PermissionGuard>
-                </div>
-            </div>
+                </div></>}>
 
             <div className="grid grid-cols-12 gap-6 flex-1 min-h-0 overflow-hidden">
                 {/* Roles Side List */}
@@ -334,6 +328,6 @@ function RoleManagementContent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+        </AccListFrame>
     );
 }

@@ -1,37 +1,21 @@
 'use client'
 
-import { formatCurrency } from '@/lib/utils'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
+import { FileText, Info, NotebookPen, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { DocTabs, SideTabs, SplitSave, TotalBox } from '@/components/erp/accurate-ui'
+import { Combobox } from '@/components/erp/combobox'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useLocation } from '@/components/providers/location-provider'
-import { useRouter } from 'next/navigation'
 import { useVendors } from '@/lib/queries/vendors'
 import { useProducts } from '@/lib/queries/products'
 import { useLocations } from '@/lib/queries/locations'
 import { useCreatePurchaseOrder } from '@/lib/queries/purchase-orders'
-import { useQueryClient } from '@tanstack/react-query'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { toast } from 'sonner'
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
-import Link from 'next/link'
+import { formatNumber } from '@/lib/utils'
 
 type POItem = {
     id: string
@@ -49,7 +33,7 @@ export default function NewPurchaseOrderPage() {
     const router = useRouter()
     const queryClient = useQueryClient()
 
-    const [vendorId, setVendorId] = useState('')
+    const [vendorId, setVendorId] = useState(useSearchParams().get('vendor') || '')
     const [locationId, setLocationId] = useState('')
 
     // Satu gudang bawaan: lokasi diisi otomatis dan pilihannya disembunyikan
@@ -63,54 +47,43 @@ export default function NewPurchaseOrderPage() {
     const [termsAndConditions, setTermsAndConditions] = useState('')
     const [items, setItems] = useState<POItem[]>([])
 
-    const [selectedProductId, setSelectedProductId] = useState('')
-    const [selectedQuantity, setSelectedQuantity] = useState('')
-    const [selectedUnitPrice, setSelectedUnitPrice] = useState('')
+    const [section, setSection] = useState<'rincian' | 'info' | 'catatan'>('rincian')
 
     const { data: vendors } = useVendors()
     const { data: products } = useProducts()
     const { data: locations } = useLocations()
     const createPO = useCreatePurchaseOrder()
 
-    const handleAddItem = () => {
-        if (!selectedProductId || !selectedQuantity || !selectedUnitPrice) {
-            toast.error('Kesalahan', {
-                description: 'Pilih produk dan isi kuantitas serta harga',
-            })
-            return
-        }
-
-        const product = products?.find(p => p.id === selectedProductId)
+    const addProduct = (productId: string) => {
+        const product: any = products?.find(p => p.id === productId)
         if (!product) return
-
-        const quantity = Number(selectedQuantity)
-        const unitPrice = Number(selectedUnitPrice)
-        const lineTotal = quantity * unitPrice
-
-        const newItem: POItem = {
+        const unitPrice = Number(product.cost_price ?? 0)
+        setItems(prev => [...prev, {
             id: Math.random().toString(),
-            product_id: selectedProductId,
+            product_id: productId,
             product_name: product.name,
             product_sku: product.sku,
-            quantity,
+            quantity: 1,
             unit_price: unitPrice,
             discount_percentage: 0,
             tax_percentage: 0,
-            line_total: lineTotal,
-        }
+            line_total: unitPrice,
+        }])
+    }
 
-        setItems([...items, newItem])
-        setSelectedProductId('')
-        setSelectedQuantity('')
-        setSelectedUnitPrice('')
+    const updateItem = (id: string, patch: Partial<Pick<POItem, 'quantity' | 'unit_price'>>) => {
+        setItems(prev => prev.map(it => {
+            if (it.id !== id) return it
+            const next = { ...it, ...patch }
+            return { ...next, line_total: next.quantity * next.unit_price }
+        }))
     }
 
     const handleRemoveItem = (id: string) => {
         setItems(items.filter(item => item.id !== id))
     }
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
+    const handleSubmit = async () => {
 
         if (!vendorId || !locationId) {
             toast.error('Kesalahan', {
@@ -123,6 +96,10 @@ export default function NewPurchaseOrderPage() {
             toast.error('Kesalahan', {
                 description: 'Tambahkan minimal satu barang',
             })
+            return
+        }
+        if (items.some(it => !(it.quantity > 0))) {
+            toast.error('Kesalahan', { description: 'Kuantitas harus lebih dari 0' })
             return
         }
 
@@ -161,243 +138,156 @@ export default function NewPurchaseOrderPage() {
 
     const subtotal = items.reduce((sum, item) => sum + item.line_total, 0)
 
+    const vendorOptions = useMemo(() => (vendors || []).map((v: any) => ({
+        value: v.id, label: v.name, right: v.vendor_code || v.code, keywords: `${v.name} ${v.vendor_code || ''} ${v.code || ''}`,
+    })), [vendors])
+    const productOptions = useMemo(() => (products || []).map((p: any) => ({
+        value: p.id, label: p.name, right: p.sku, keywords: `${p.name} ${p.sku || ''} ${p.code || ''}`,
+    })), [products])
+
+    const lbl = 'text-[15px] text-slate-700'
+    const req = <span className="ml-1 text-red-500">*</span>
+    const inputCls = 'h-10 rounded border-slate-300 bg-white text-[15px] shadow-none'
+    const listHref = '/dashboard/purchases/orders'
+    const canSave = !!vendorId && !!locationId && items.length > 0 && !createPO.isPending
+
     return (
-        <div className="px-4 sm:px-0">
-            <div className="flex items-center mb-6">
-                <Link href="/dashboard/purchases/orders">
-                    <Button variant="ghost" size="sm">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Kembali
-                    </Button>
-                </Link>
-                <h2 className="text-3xl font-bold text-gray-900 ml-4">Pesanan Pembelian Baru</h2>
+        <div className="-m-3 flex min-h-[calc(100vh-5.25rem)] flex-col bg-white sm:-m-5">
+            <DocTabs listHref={listHref} closeHref={listHref} title="Data Baru" />
+
+            <div className="grid shrink-0 items-start gap-x-8 gap-y-3 border-b border-slate-200 px-4 py-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]">
+                <div className="space-y-3">
+                    <div className="grid grid-cols-[7rem_1fr] items-center gap-2">
+                        <span className={lbl}>Pemasok{req}</span>
+                        <Combobox options={vendorOptions} value={vendorId} onChange={id => setVendorId(id)} placeholder="Cari/Pilih Pemasok..." className="[&>div:first-child]:h-10" inputClassName="text-[15px]" />
+                    </div>
+                    <div className="grid grid-cols-[7rem_1fr] items-center gap-2">
+                        <span className={lbl}>Tanggal{req}</span>
+                        <Input className={inputCls + ' max-w-[14rem]'} type="date" value={poDate} onChange={e => setPoDate(e.target.value)} />
+                    </div>
+                </div>
+
+                <div className="space-y-3">
+                    <div className="grid grid-cols-[7rem_1fr] items-center gap-2">
+                        <span className={lbl}>No PO #{req}</span>
+                        <Input className={inputCls + ' bg-slate-100 font-mono'} readOnly tabIndex={-1} value="(Otomatis)" />
+                    </div>
+                    <div className="grid grid-cols-[7rem_1fr] items-center gap-2">
+                        <span className={lbl}>Perkiraan Tiba</span>
+                        <Input className={inputCls + ' max-w-[14rem]'} type="date" value={expectedDeliveryDate} min={poDate} onChange={e => setExpectedDeliveryDate(e.target.value)} />
+                    </div>
+                    {!defaultLocationId && (
+                        <div className="grid grid-cols-[7rem_1fr] items-center gap-2">
+                            <span className={lbl}>Lokasi{req}</span>
+                            <div>
+                                <Select value={locationId} onValueChange={setLocationId}>
+                                    <SelectTrigger className="h-10"><SelectValue placeholder="Pilih lokasi" /></SelectTrigger>
+                                    <SelectContent>
+                                        {locations?.map(l => <SelectItem key={l.id} value={l.id}>{l.name} ({l.code})</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                {!locations?.length && <p className="mt-1 text-xs text-red-600">Belum ada gudang aktif. Jalankan patch 011 di Supabase.</p>}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="flex flex-col items-end gap-2">
+                    <SplitSave
+                        title="Simpan pesanan pembelian (draf)"
+                        saving={createPO.isPending}
+                        disabled={!canSave}
+                        onSave={handleSubmit}
+                        items={[{ label: 'Simpan Pesanan Pembelian', onClick: handleSubmit, disabled: !canSave }]}
+                    />
+                </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-                {/* PO Details */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Rincian Pesanan Pembelian</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="vendor">Pemasok *</Label>
-                                <Select value={vendorId} onValueChange={setVendorId}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Pilih pemasok" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {vendors?.map((vendor) => (
-                                            <SelectItem key={vendor.id} value={vendor.id}>
-                                                {vendor.name}
-                                            </SelectItem>
+            <div className="flex min-h-0 flex-1 bg-slate-50 px-3 pt-3">
+                <SideTabs
+                    value={section}
+                    onChange={setSection}
+                    items={[
+                        { id: 'rincian', title: 'Rincian Barang', icon: <FileText className="h-5 w-5" /> },
+                        { id: 'info', title: 'Syarat & Ketentuan', icon: <Info className="h-5 w-5" /> },
+                        { id: 'catatan', title: 'Catatan Internal', icon: <NotebookPen className="h-5 w-5" /> },
+                    ]}
+                />
+                <div className="flex min-w-0 flex-1 flex-col rounded border border-slate-300 bg-white">
+                    {section === 'rincian' && (
+                        <>
+                            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
+                                <span className="text-[13px] text-slate-500">{items.length ? `${items.length} baris` : ''}</span>
+                                <h2 className="text-xl text-slate-800">Rincian Barang{req}</h2>
+                            </div>
+                            <div className="acc-scroll min-h-0 flex-1 overflow-auto">
+                                <table className="w-full min-w-[760px] border-collapse text-[15px]">
+                                    <thead>
+                                        <tr className="bg-[var(--acc-head)] text-[13px] text-white">
+                                            <th className="w-10 px-2 py-2.5" />
+                                            <th className="px-3 py-2.5 text-left font-semibold">Nama Barang &amp; Jasa</th>
+                                            <th className="w-36 px-3 py-2.5 text-left font-semibold">Kode #</th>
+                                            <th className="w-32 px-3 py-2.5 text-right font-semibold">Kuantitas</th>
+                                            <th className="w-40 px-3 py-2.5 text-right font-semibold">@Harga</th>
+                                            <th className="w-40 px-3 py-2.5 text-right font-semibold">Total Harga</th>
+                                            <th className="w-12 px-2 py-2.5" />
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {items.length === 0 && (
+                                            <tr><td colSpan={7} className="h-24 text-center text-slate-500">Belum ada data. Pilih barang pada baris di bawah.</td></tr>
+                                        )}
+                                        {items.map((it, i) => (
+                                            <tr key={it.id} className="border-b border-slate-200 hover:bg-[var(--acc-row-hover)]">
+                                                <td className="px-2 py-2 text-center text-xs text-slate-400">{i + 1}</td>
+                                                <td className="px-3 py-2">{it.product_name}</td>
+                                                <td className="px-3 py-2 text-slate-600">{it.product_sku}</td>
+                                                <td className="px-3 py-1.5">
+                                                    <Input className="h-8 text-right" type="number" step="0.001" min={0} value={it.quantity} onChange={e => updateItem(it.id, { quantity: Number(e.target.value) })} />
+                                                </td>
+                                                <td className="px-3 py-1.5">
+                                                    <Input className="h-8 text-right" type="number" step="0.01" min={0} value={it.unit_price} onChange={e => updateItem(it.id, { unit_price: Number(e.target.value) })} />
+                                                </td>
+                                                <td className="px-3 py-2 text-right font-medium tabular-nums">{formatNumber(it.line_total, 0)}</td>
+                                                <td className="px-2 py-2 text-center">
+                                                    <button type="button" aria-label="Hapus baris" onClick={() => handleRemoveItem(it.id)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </button>
+                                                </td>
+                                            </tr>
                                         ))}
-                                    </SelectContent>
-                                </Select>
+                                        <tr className="bg-slate-50">
+                                            <td className="px-2 py-2" />
+                                            <td className="px-3 py-2" colSpan={6}>
+                                                <Combobox options={productOptions} onChange={id => addProduct(id)} clearOnSelect placeholder="Cari/Pilih Barang & Jasa untuk menambah baris..." className="[&>div:first-child]:h-9" />
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
-
-                            <div className={locationId ? 'hidden' : 'space-y-2'}>
-                                <Label htmlFor="location">Lokasi Penerimaan *</Label>
-                                <Select value={locationId} onValueChange={setLocationId}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Pilih lokasi" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {locations?.map((location) => (
-                                            <SelectItem key={location.id} value={location.id}>
-                                                {location.name} ({location.code})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {!locations?.length && (
-                                    <p className="text-xs text-red-600">Belum ada gudang aktif. Jalankan patch 011 di Supabase.</p>
-                                )}
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="po_date">Tanggal PO *</Label>
-                                <Input
-                                    id="po_date"
-                                    type="date"
-                                    value={poDate}
-                                    onChange={(e) => setPoDate(e.target.value)}
-                                    required
-                                />
-                            </div>
+                        </>
+                    )}
+                    {section === 'info' && (
+                        <div className="space-y-2 p-5">
+                            <h2 className="text-xl text-slate-800">Syarat &amp; Ketentuan</h2>
+                            <Textarea rows={6} value={termsAndConditions} onChange={e => setTermsAndConditions(e.target.value)} placeholder="Termin pembayaran, syarat pengiriman, dll..." className="text-[15px]" />
                         </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="expected_delivery">Perkiraan Tanggal Tiba</Label>
-                                <Input
-                                    id="expected_delivery"
-                                    type="date"
-                                    value={expectedDeliveryDate}
-                                    onChange={(e) => setExpectedDeliveryDate(e.target.value)}
-                                />
-                            </div>
+                    )}
+                    {section === 'catatan' && (
+                        <div className="space-y-2 p-5">
+                            <h2 className="text-xl text-slate-800">Catatan Internal</h2>
+                            <Textarea rows={6} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Catatan internal (tidak terlihat oleh pemasok)..." className="text-[15px]" />
                         </div>
-                    </CardContent>
-                </Card>
-
-                {/* Add Items */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Tambah Barang</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                            <div className="space-y-2 md:col-span-5">
-                                <Label htmlFor="product">Produk</Label>
-                                <Select value={selectedProductId} onValueChange={setSelectedProductId}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Pilih produk" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {products?.map((product) => (
-                                            <SelectItem key={product.id} value={product.id}>
-                                                {product.name} ({product.sku})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-2 md:col-span-2">
-                                <Label htmlFor="quantity">Kuantitas</Label>
-                                <Input
-                                    id="quantity"
-                                    type="number"
-                                    step="0.001"
-                                    value={selectedQuantity}
-                                    onChange={(e) => setSelectedQuantity(e.target.value)}
-                                    placeholder="0"
-                                />
-                            </div>
-
-                            <div className="space-y-2 md:col-span-3">
-                                <Label htmlFor="unit_price">Harga Satuan</Label>
-                                <Input
-                                    id="unit_price"
-                                    type="number"
-                                    step="0.01"
-                                    value={selectedUnitPrice}
-                                    onChange={(e) => setSelectedUnitPrice(e.target.value)}
-                                    placeholder="0.00"
-                                />
-                            </div>
-
-                            <div className="flex items-end md:col-span-2">
-                                <Button type="button" onClick={handleAddItem} className="w-full">
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    Tambah
-                                </Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Items List */}
-                {items.length > 0 && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Barang Pesanan ({items.length})</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Produk</TableHead>
-                                        <TableHead>Kode Barang</TableHead>
-                                        <TableHead className="text-right">Kuantitas</TableHead>
-                                        <TableHead className="text-right">Harga Satuan</TableHead>
-                                        <TableHead className="text-right">Total</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {items.map((item) => (
-                                        <TableRow key={item.id}>
-                                            <TableCell className="font-medium">{item.product_name}</TableCell>
-                                            <TableCell>{item.product_sku}</TableCell>
-                                            <TableCell className="text-right">
-                                                {item.quantity.toLocaleString('id-ID')}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {formatCurrency(item.unit_price)}
-                                            </TableCell>
-                                            <TableCell className="text-right font-medium">
-                                                {formatCurrency(item.line_total)}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleRemoveItem(item.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4 text-red-500" />
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                    <TableRow>
-                                        <TableCell colSpan={4} className="font-semibold">Total</TableCell>
-                                        <TableCell className="text-right font-semibold">
-                                            {formatCurrency(subtotal)}
-                                        </TableCell>
-                                        <TableCell></TableCell>
-                                    </TableRow>
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {/* Notes */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Informasi Tambahan</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="notes">Catatan Internal</Label>
-                            <Textarea
-                                id="notes"
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                                placeholder="Catatan internal (tidak terlihat oleh pemasok)..."
-                                rows={2}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="terms">Syarat & Ketentuan</Label>
-                            <Textarea
-                                id="terms"
-                                value={termsAndConditions}
-                                onChange={(e) => setTermsAndConditions(e.target.value)}
-                                placeholder="Termin pembayaran, syarat pengiriman, dll..."
-                                rows={3}
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Actions */}
-                <div className="flex gap-4">
-                    <Button type="submit" disabled={createPO.isPending || items.length === 0}>
-                        {createPO.isPending ? 'Membuat...' : 'Buat Pesanan Pembelian'}
-                    </Button>
-                    <Link href="/dashboard/purchases/orders">
-                        <Button type="button" variant="outline">
-                            Batal
-                        </Button>
-                    </Link>
+                    )}
                 </div>
-            </form>
+            </div>
+
+            <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
+                <div className="flex w-full max-w-md flex-wrap rounded border border-slate-300 bg-white">
+                    <TotalBox label="Sub Total">{formatNumber(subtotal, 0)}</TotalBox>
+                    <TotalBox label="Total" strong>{formatNumber(subtotal, 0)}</TotalBox>
+                </div>
+            </div>
         </div>
     )
 }

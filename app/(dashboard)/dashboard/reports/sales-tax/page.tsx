@@ -1,27 +1,15 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { formatCurrency } from '@/lib/utils'
 import { useState } from 'react'
 import { useSalesTaxReport, getTaxPeriods, getCurrentTaxPeriod } from '@/lib/queries/tax-reports'
 import { PermissionGuard } from '@/components/permission-guard'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { FileSpreadsheet, Download, Printer } from 'lucide-react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { FileSpreadsheet, Printer } from 'lucide-react'
 import * as XLSX from 'xlsx'
 
 export default function SalesTaxReportPage() {
@@ -95,15 +83,7 @@ function SalesTaxReportContent() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-                        Laporan PPN Bulanan (SPT Masa PPN)
-                    </h1>
-                    <p className="text-slate-500">Rekap PPN untuk persiapan pelaporan SPT Masa PPN</p>
-                </div>
-                <div className="flex gap-2">
+        <AccListFrame title="Laporan PPN Bulanan (SPT Masa PPN)" toolbarExtra={<><div className="flex gap-2">
                     <Button variant="outline" onClick={printReport}>
                         <Printer className="h-4 w-4 mr-2" />
                         Cetak
@@ -112,8 +92,7 @@ function SalesTaxReportContent() {
                         <FileSpreadsheet className="h-4 w-4 mr-2" />
                         Ekspor ke Excel
                     </Button>
-                </div>
-            </div>
+                </div></>}>
 
             {/* Period Selection */}
             <Card>
@@ -274,6 +253,6 @@ function SalesTaxReportContent() {
                     </CardContent>
                 </Card>
             )}
-        </div>
+        </AccListFrame>
     )
 }

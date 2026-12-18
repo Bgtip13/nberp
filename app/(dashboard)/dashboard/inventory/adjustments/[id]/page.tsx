@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { formatCurrency } from '@/lib/utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useStockAdjustment } from '@/lib/queries/stock-adjustments'
@@ -78,6 +79,7 @@ export default function AdjustmentDetailsPage() {
     }, 0) || 0
 
     return (
+        <AccDocFrame listHref="/dashboard/inventory/adjustments" title="Rincian">
         <div className="space-y-6">
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => router.back()}>
@@ -85,7 +87,7 @@ export default function AdjustmentDetailsPage() {
                 </Button>
                 <div>
                     <div className="flex items-center gap-3">
-                        <h2 className="text-3xl font-bold text-slate-900">{adjustment.adjustment_number}</h2>
+                        <h2 className="text-xl font-semibold text-slate-800">{adjustment.adjustment_number}</h2>
                         <Badge variant={getStatusColor(adjustment.status)} className="rounded-full px-3 py-1">
                             {adjustment.status.replace('_', ' ')}
                         </Badge>
@@ -203,5 +205,6 @@ export default function AdjustmentDetailsPage() {
                 </CardContent>
             </Card>
         </div>
+        </AccDocFrame>
     )
 }

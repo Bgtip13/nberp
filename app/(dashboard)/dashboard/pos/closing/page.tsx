@@ -88,7 +88,7 @@ function DailyClosingContent() {
                         Kembali ke Kasir
                     </Button>
                 </Link>
-                <h2 className="text-3xl font-bold text-gray-900 ml-4">Tutup Kas Harian</h2>
+                <h2 className="text-xl font-semibold text-slate-800 ml-4">Tutup Kas Harian</h2>
             </div>
 
             {isClosed && (

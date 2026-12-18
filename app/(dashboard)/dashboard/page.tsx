@@ -81,12 +81,12 @@ function DashboardContent() {
     }, [allowedLocationIds, currentLocationId])
 
     const cards = [
-        { label: 'Penjualan Hari Ini', value: m && formatCurrency(m.salesToday), icon: TrendingUp, tone: 'text-emerald-600 bg-emerald-50' },
-        { label: 'Penjualan Bulan Ini', value: m && formatCurrency(m.salesMonth), icon: Wallet, tone: 'text-sky-600 bg-sky-50' },
-        { label: 'Piutang Usaha', value: m && formatCurrency(m.receivable), icon: ReceiptText, tone: 'text-amber-600 bg-amber-50' },
-        { label: 'Utang Usaha', value: m && formatCurrency(m.payable), icon: ReceiptText, tone: 'text-rose-600 bg-rose-50' },
-        { label: 'Saldo Kas & Bank', value: m && formatCurrency(m.bank), icon: Landmark, tone: 'text-violet-600 bg-violet-50' },
-        { label: 'Stok Menipis', value: m && `${m.lowStock} barang`, icon: PackageX, tone: 'text-orange-600 bg-orange-50' },
+        { label: 'Penjualan Hari Ini', value: m && formatCurrency(m.salesToday), icon: TrendingUp, tone: 'text-emerald-600 bg-emerald-50', href: '/dashboard/pos/history' },
+        { label: 'Penjualan Bulan Ini', value: m && formatCurrency(m.salesMonth), icon: Wallet, tone: 'text-sky-600 bg-sky-50', href: '/dashboard/pos/history' },
+        { label: 'Piutang Usaha', value: m && formatCurrency(m.receivable), icon: ReceiptText, tone: 'text-amber-600 bg-amber-50', href: '/dashboard/accounting/customer-invoices' },
+        { label: 'Utang Usaha', value: m && formatCurrency(m.payable), icon: ReceiptText, tone: 'text-rose-600 bg-rose-50', href: '/dashboard/accounting/vendor-bills' },
+        { label: 'Saldo Kas & Bank', value: m && formatCurrency(m.bank), icon: Landmark, tone: 'text-violet-600 bg-violet-50', href: '/dashboard/accounting/bank-accounts' },
+        { label: 'Stok Menipis', value: m && `${m.lowStock} barang`, icon: PackageX, tone: 'text-orange-600 bg-orange-50', href: '/dashboard/inventory' },
     ]
 
     const quick = QUICK_ACCESS.map(h => ALL_MENU_ITEMS.find(i => i.href === h)).filter(Boolean) as MenuItem[]
@@ -108,15 +108,17 @@ function DashboardContent() {
                 {cards.map(c => {
                     const Icon = c.icon
                     return (
-                        <Card key={c.label} className="shadow-none">
-                            <CardContent className="flex items-center gap-3 p-4">
-                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', c.tone)}><Icon className="h-5 w-5" /></span>
-                                <div className="min-w-0">
-                                    <p className="truncate text-xs text-slate-500">{c.label}</p>
-                                    <p className="truncate text-base font-semibold text-slate-900 sm:text-lg">{c.value ?? '…'}</p>
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <Link key={c.label} href={c.href} className="group block">
+                            <Card className="border-l-4 border-l-[var(--acc-primary)] shadow-none transition-colors group-hover:border-sky-500 group-hover:bg-sky-50/40">
+                                <CardContent className="flex items-center gap-3 p-4">
+                                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded', c.tone)}><Icon className="h-5 w-5" /></span>
+                                    <div className="min-w-0">
+                                        <p className="truncate text-xs text-slate-500">{c.label}</p>
+                                        <p className="truncate text-base font-semibold text-slate-900 sm:text-lg">{c.value ?? '…'}</p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </Link>
                     )
                 })}
             </div>

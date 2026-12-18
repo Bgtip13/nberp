@@ -1,6 +1,7 @@
 'use client'
 
-import { formatCurrency } from '@/lib/utils'
+import { AccurateList, dateFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
+import { formatCurrency, formatNumber } from '@/lib/utils'
 import { useEffect, useMemo, useState } from "react"
 import { PermissionGuard } from "@/components/permission-guard"
 import { createClient } from "@/lib/supabase/client"
@@ -47,8 +48,6 @@ function MaintenanceContent() {
     const [isAddOpen, setIsAddOpen] = useState(false)
     const [editingMaintenance, setEditingMaintenance] = useState<FleetMaintenance | undefined>()
     const [deletingMaintenance, setDeletingMaintenance] = useState<FleetMaintenance | null>(null)
-    const [sortBy, setSortBy] = useState('service_date')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
     const supabase = createClient()
 
     const fetchMaintenance = async () => {
@@ -84,121 +83,44 @@ function MaintenanceContent() {
         setDeletingMaintenance(null)
     }
 
-    const sortedRecords = useMemo(() => {
-        const data = maintenanceRecords ? [...maintenanceRecords] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            service_date: (row) => new Date(row.service_date).getTime(),
-            vehicle: (row) => String(row.vehicle?.registration_number || ''),
-            service_type: (row) => String(row.service_type || ''),
-            vendor: (row) => String(row.vendor_name || ''),
-            cost: (row) => Number(row.cost || 0),
-        }
-        const getValue = sorters[sortBy] || sorters.service_date
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [maintenanceRecords, sortBy, sortOrder])
+    const rows = maintenanceRecords
+    type Row = FleetMaintenance
+    const types = Array.from(new Set(rows.map(r => String(r.service_type || '')).filter(Boolean)))
+    const totalCost = rows.reduce((sum, r) => sum + Number(r.cost || 0), 0)
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Perawatan</h1>
-                    <p className="text-muted-foreground">Kelola servis dan catatan perawatan kendaraan</p>
-                </div>
-                <Button onClick={() => setIsAddOpen(true)}>
-                    <Plus className="mr-2 h-4 w-4" /> Catat Perawatan
-                </Button>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">Catatan Perawatan</CardTitle>
-                    <ListSortControls
-                        sortBy={sortBy}
-                        sortOrder={sortOrder}
-                        onSortByChange={setSortBy}
-                        onSortOrderChange={setSortOrder}
-                        options={[
-                            { value: 'service_date', label: 'Tanggal Dibuat' },
-                            { value: 'vehicle', label: 'Kendaraan' },
-                            { value: 'service_type', label: 'Tipe' },
-                            { value: 'vendor', label: 'Pemasok' },
-                            { value: 'cost', label: 'Biaya' },
-                        ]}
-                    />
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Tanggal</TableHead>
-                                <TableHead>Kendaraan</TableHead>
-                                <TableHead>Tipe</TableHead>
-                                <TableHead>Deskripsi</TableHead>
-                                <TableHead>Pemasok</TableHead>
-                                <TableHead className="text-right">Biaya</TableHead>
-                                <TableHead className="text-right">Aksi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">Memuat...</TableCell>
-                                </TableRow>
-                            ) : sortedRecords.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">Tidak ada catatan</TableCell>
-                                </TableRow>
-                            ) : (
-                                sortedRecords.map((record) => (
-                                    <TableRow key={record.id}>
-                                        <TableCell>
-                                            {format(new Date(record.service_date), "MMM dd, yyyy")}
-                                        </TableCell>
-                                        <TableCell>{record.vehicle?.registration_number}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="secondary">{record.service_type}</Badge>
-                                        </TableCell>
-                                        <TableCell className="max-w-[200px] truncate" title={record.description || ""}>
-                                            {record.description}
-                                        </TableCell>
-                                        <TableCell>{record.vendor_name}</TableCell>
-                                        <TableCell className="text-right font-medium">
-                                            {formatCurrency(record.cost)}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setEditingMaintenance(record)}
-                                                >
-                                                    <Pencil className="mr-2 h-4 w-4" />
-                                                    Ubah
-                                                </Button>
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={() => setDeletingMaintenance(record)}
-                                                >
-                                                    <Trash className="mr-2 h-4 w-4" />
-                                                    Hapus
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+        <>
+            <AccurateList<Row>
+                title="Perawatan"
+                rows={rows}
+                loading={loading}
+                onNew={() => setIsAddOpen(true)}
+                newLabel="Catat perawatan"
+                onRefresh={fetchMaintenance}
+                exportName="Perawatan_Armada"
+                emptyText="Tidak ada catatan"
+                search={r => `${(r as any).vehicle?.registration_number || ''} ${r.service_type || ''} ${r.vendor_name || ''} ${r.description || ''}`}
+                defaultSort={{ key: 'service_date', order: 'desc' }}
+                toolbarExtra={
+                    <div className="text-[13px] text-slate-600">Total biaya: <b className="tabular-nums text-slate-900">{formatCurrency(totalCost)}</b></div>
+                }
+                filters={[
+                    dateFilter<Row>('Tanggal', r => r.service_date),
+                    fieldFilter<Row>('type', 'Tipe', types, r => String(r.service_type || '')),
+                ]}
+                columns={[
+                    { key: 'service_date', label: 'Tanggal', width: 'w-32', render: r => format(new Date(r.service_date), 'dd/MM/yyyy'), sort: r => new Date(r.service_date).getTime(), csv: r => format(new Date(r.service_date), 'dd/MM/yyyy') },
+                    { key: 'vehicle', label: 'Kendaraan', width: 'w-44', render: r => (r as any).vehicle?.registration_number, sort: r => (r as any).vehicle?.registration_number || '' },
+                    { key: 'service_type', label: 'Tipe', width: 'w-44', render: r => r.service_type, sort: r => String(r.service_type || '') },
+                    { key: 'description', label: 'Deskripsi', optional: true, render: r => r.description, sort: r => String(r.description || '') },
+                    { key: 'vendor', label: 'Bengkel / Pemasok', width: 'w-48', render: r => r.vendor_name, sort: r => String(r.vendor_name || '') },
+                    { key: 'cost', label: 'Biaya', width: 'w-40', align: 'right', render: r => formatNumber(Number(r.cost || 0), 0), sort: r => Number(r.cost || 0), csv: r => r.cost },
+                ]}
+                rowActions={r => [
+                    { label: 'Ubah', icon: <Pencil className="h-4 w-4" />, onClick: () => setEditingMaintenance(r) },
+                    { label: 'Hapus', icon: <Trash className="h-4 w-4" />, danger: true, onClick: () => setDeletingMaintenance(r) },
+                ] as AccAction[]}
+            />
 
             <MaintenanceDialog
                 open={isAddOpen || !!editingMaintenance}
@@ -226,6 +148,6 @@ function MaintenanceContent() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </>
     )
 }

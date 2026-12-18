@@ -1,27 +1,15 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Calendar as CalendarIcon, CheckCircle2, UserCheck } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { useEmployees, useMarkAttendance, useAttendanceReport } from '@/lib/queries/hr'
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { PermissionGuard } from '@/components/permission-guard'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
@@ -92,54 +80,23 @@ export default function AttendancePage() {
 
     return (
         <PermissionGuard permission="hr.attendance.view">
-            <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Absensi</h1>
-                        <p className="text-muted-foreground">
-                            Kelola absen masuk dan pulang harian tim Anda.
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Input
-                            type="date"
-                            className="w-[200px]"
-                            value={selectedDate}
-                            onChange={(e) => setSelectedDate(e.target.value)}
-                        />
+            <AccListFrame
+                title="Absensi"
+                toolbarExtra={
+                    <>
+                        <Input type="date" className="h-9 w-[170px]" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
                         <PermissionGuard permission="hr.attendance.mark">
                             <Button onClick={handleSaveAll} disabled={markAttendance.isPending}>
                                 <CheckCircle2 className="mr-2 h-4 w-4" /> Simpan Absensi
                             </Button>
                         </PermissionGuard>
-                    </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Hadir</CardTitle>
-                            <UserCheck className="h-4 w-4 text-green-600" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-green-600">
-                                {Object.values(attendanceData).filter(a => a.status === 'PRESENT' || a.status === 'LATE').length}
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Tidak Hadir</CardTitle>
-                            <CalendarIcon className="h-4 w-4 text-destructive" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-destructive">
-                                {Object.values(attendanceData).filter(a => a.status === 'ABSENT').length}
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
+                            <span>Hadir: <b className="text-emerald-700">{Object.values(attendanceData).filter(a => a.status === 'PRESENT' || a.status === 'LATE').length}</b></span>
+                            <span>Tidak hadir: <b className="text-red-600">{Object.values(attendanceData).filter(a => a.status === 'ABSENT').length}</b></span>
+                        </div>
+                    </>
+                }
+            >
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                         <CardTitle className="text-base font-medium">Daftar Absensi</CardTitle>
@@ -227,7 +184,7 @@ export default function AttendancePage() {
                         </Table>
                     </CardContent>
                 </Card>
-            </div>
+            </AccListFrame>
         </PermissionGuard>
     )
 }

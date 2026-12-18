@@ -1,14 +1,14 @@
 'use client'
 
+import { useState } from 'react'
+import { CreditCard, Eye, FileText, Pencil, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { AccurateList, StatusText, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
 import { useVendors } from '@/lib/queries/vendors'
 import { PermissionGuard } from '@/components/permission-guard'
-import { VendorsTable } from '@/components/vendors/vendors-table'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Plus, Search } from 'lucide-react'
-import Link from 'next/link'
-import { useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { emitSoftRefresh } from '@/lib/soft-refresh'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 export default function VendorsPage() {
     return (
@@ -20,50 +20,76 @@ export default function VendorsPage() {
 
 function VendorsContent() {
     const { data: vendors, isLoading } = useVendors()
-    const [searchQuery, setSearchQuery] = useState('')
+    const supabase = createClient()
+    const [deletingVendor, setDeletingVendor] = useState<any>(null)
+    const rows: any[] = vendors || []
 
-    const filteredVendors = (vendors || []).filter((vendor: any) => {
-        const query = searchQuery.toLowerCase()
-        if (!query) return true
-        return vendor.name?.toLowerCase().includes(query) ||
-            vendor.code?.toLowerCase().includes(query) ||
-            vendor.contact_person?.toLowerCase().includes(query) ||
-            vendor.email?.toLowerCase().includes(query) ||
-            vendor.phone?.toLowerCase().includes(query)
-    })
+    const handleDelete = async () => {
+        if (!deletingVendor) return
+        const { error } = await supabase.from('vendors').delete().eq('id', deletingVendor.id)
+        if (error) {
+            toast.error('Gagal menghapus pemasok')
+        } else {
+            toast.success('Pemasok berhasil dihapus')
+            emitSoftRefresh()
+        }
+        setDeletingVendor(null)
+    }
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Pemasok</h1>
-                    <p className="text-muted-foreground">Kelola hubungan dengan pemasok Anda</p>
-                </div>
-                <Link href="/dashboard/vendors/new">
-                    <Button>
-                        <Plus className="h-4 w-4 mr-2" />
-                        Tambah Pemasok
-                    </Button>
-                </Link>
-            </div>
+        <>
+            <AccurateList<any>
+                title="Pemasok"
+                rows={rows}
+                loading={isLoading}
+                newHref="/dashboard/vendors/new"
+                newLabel="Pemasok baru"
+                queryKeys={[['vendors']]}
+                exportName="Pemasok"
+                emptyText="Pemasok tidak ditemukan. Tambahkan pemasok pertama Anda!"
+                rowHref={v => `/dashboard/vendors/${v.id}`}
+                search={v => `${v.name || ''} ${v.code || ''} ${v.contact_person || ''} ${v.email || ''} ${v.phone || ''}`}
+                defaultSort={{ key: 'name', order: 'asc' }}
+                filters={[
+                    {
+                        key: 'status', label: 'Status',
+                        options: [{ value: 'all', label: 'Semua' }, { value: 'active', label: 'Aktif' }, { value: 'inactive', label: 'Nonaktif' }],
+                        test: (v, val) => (val === 'active' ? !!v.is_active : !v.is_active),
+                    },
+                ]}
+                columns={[
+                    { key: 'code', label: 'Kode', width: 'w-36', render: v => v.code || '-', sort: v => String(v.code || '') },
+                    { key: 'name', label: 'Nama Pemasok', render: v => v.name, sort: v => String(v.name || '').toLowerCase() },
+                    { key: 'contact', label: 'Narahubung', width: 'w-48', optional: true, render: v => v.contact_person || '-', sort: v => v.contact_person || '' },
+                    { key: 'email', label: 'Email', width: 'w-56', optional: true, render: v => v.email || '-', sort: v => v.email || '' },
+                    { key: 'phone', label: 'Telepon', width: 'w-40', render: v => v.phone || '-', sort: v => v.phone || '' },
+                    { key: 'status', label: 'Status', width: 'w-32', render: v => <StatusText tone={v.is_active ? 'good' : 'muted'}>{v.is_active ? 'Aktif' : 'Nonaktif'}</StatusText>, sort: v => (v.is_active ? 1 : 0), csv: v => (v.is_active ? 'Aktif' : 'Nonaktif') },
+                ]}
+                rowActions={v => [
+                    { label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/vendors/${v.id}` },
+                    { label: 'Ubah', icon: <Pencil className="h-4 w-4" />, href: `/dashboard/vendors/${v.id}/edit` },
+                    { label: 'Pesanan pembelian baru', icon: <FileText className="h-4 w-4" />, href: `/dashboard/purchases/orders/new?vendor=${v.id}` },
+                    { label: 'Catat pembayaran', icon: <CreditCard className="h-4 w-4" />, href: `/dashboard/accounting/payment-vouchers?new=1&vendor=${v.id}` },
+                    { label: 'Hapus', icon: <Trash2 className="h-4 w-4" />, danger: true, onClick: () => setDeletingVendor(v) },
+                ] as AccAction[]}
+            />
 
-            <Card>
-                <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">Daftar Pemasok</CardTitle>
-                    <div className="relative w-full sm:w-[250px]">
-                        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Cari pemasok..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-9"
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <VendorsTable vendors={filteredVendors} isLoading={isLoading} />
-                </CardContent>
-            </Card>
-        </div>
+            <AlertDialog open={!!deletingVendor} onOpenChange={open => !open && setDeletingVendor(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Apakah Anda benar-benar yakin?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Ini akan menghapus pemasok <strong>{deletingVendor?.name}</strong> dan semua data terkait secara permanen. Tindakan ini tidak dapat dibatalkan.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Batal</AlertDialogCancel>
+                        <AlertDialogAction className="bg-red-600 hover:bg-red-700 font-medium" onClick={handleDelete}>
+                            Hapus Pemasok
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
     )
 }

@@ -1,31 +1,17 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
-import Link from 'next/link'
-import { Plus, Search, Truck, Download, Printer } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter } from '@/components/erp/accurate-list'
+import { statusLabel } from '@/lib/status-labels'
+import { useMemo } from 'react'
+import { Truck, Download, Printer } from 'lucide-react'
 import { toast } from 'sonner'
-import { Input } from '@/components/ui/input'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useDeliveryNotes } from '@/lib/queries/delivery-notes'
 import { useLocation } from '@/components/providers/location-provider'
 import { PermissionGuard } from '@/components/permission-guard'
 import { formatDate } from '@/lib/utils'
-import { DeliveryNote } from '@/lib/types/database'
 import { createClient } from '@/lib/supabase/client'
 import { createDeliveryNotePDF } from '@/lib/utils/export'
-import { ListSortControls } from '@/components/list-sort-controls'
 import { getCompanyInfo } from '@/lib/company-info'
-import { statusLabel } from '@/lib/status-labels'
 
 export default function DeliveryNotesPage() {
     return (
@@ -38,9 +24,6 @@ export default function DeliveryNotesPage() {
 function DeliveryNotesContent() {
     const { currentLocationId } = useLocation()
     const { data: notes, isLoading } = useDeliveryNotes()
-    const [searchTerm, setSearchTerm] = useState('')
-    const [sortBy, setSortBy] = useState('created_at')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
     const supabase = createClient()
 
     const handleDownload = async (noteId: string) => {
@@ -143,184 +126,45 @@ function DeliveryNotesContent() {
         window.open(url, '_blank', 'noopener,noreferrer')
     }
 
-    const filteredNotes = notes?.filter(note => {
-        // Location filter
-        if (currentLocationId) {
-            const locationId = (note as any).warehouse_location_id || (note as any).location_id
-            if (locationId && locationId !== currentLocationId) {
-                return false
-            }
-        }
-
-        // Search filter
-        if (searchTerm) {
-            return note.delivery_note_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                note.customers?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                note.sales_orders?.order_number?.toLowerCase().includes(searchTerm.toLowerCase())
-        }
-
-        return true
-    })
-
-    const sortedNotes = useMemo(() => {
-        const data = filteredNotes ? [...filteredNotes] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            created_at: (row) => new Date(row.created_at || row.delivery_date).getTime(),
-            delivery_date: (row) => new Date(row.delivery_date).getTime(),
-            delivery_note_number: (row) => String(row.delivery_note_number || ''),
-            status: (row) => String(row.status || ''),
-            customer: (row) => String(row.customers?.name || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.created_at
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [filteredNotes, sortBy, sortOrder])
-
-    const getStatusBadge = (status: DeliveryNote['status']) => {
-        switch (status) {
-            case 'draft': return <Badge variant="secondary">Draf</Badge>
-            case 'confirmed': return <Badge className="bg-amber-500 hover:bg-amber-600">Menunggu Pengiriman</Badge>
-            case 'shipped':
-            case 'delivered': return <Badge className="bg-sky-600 hover:bg-sky-700">Terkirim - Menunggu Instalasi</Badge>
-            case 'completed': return <Badge className="bg-green-600 hover:bg-green-700">Selesai</Badge>
-            case 'cancelled': return <Badge variant="destructive">Dibatalkan</Badge>
-            default: return <Badge variant="outline">{statusLabel(status)}</Badge>
-        }
-    }
-
-    if (isLoading) {
-        return <div className="p-8 text-center">Memuat surat jalan...</div>
-    }
+    const rows = useMemo(() => (notes || []).filter(note => {
+        if (!currentLocationId) return true
+        const locationId = (note as any).warehouse_location_id || (note as any).location_id
+        return !locationId || locationId === currentLocationId
+    }), [notes, currentLocationId])
+    type Row = (typeof rows)[number]
+    const doLabel = (s: string) => ({ confirmed: 'Menunggu Pengiriman', shipped: 'Terkirim - Menunggu Instalasi', delivered: 'Terkirim - Menunggu Instalasi', completed: 'Selesai' } as Record<string, string>)[s] || statusLabel(s)
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Surat Jalan</h1>
-                    <p className="text-muted-foreground">
-                        {currentLocationId
-                            ? 'Menampilkan pengiriman untuk lokasi yang dipilih'
-                            : 'Lacak pengiriman (semua lokasi)'}
-                    </p>
-                </div>
-                {/* 
-                  Usually Delivery Notes are created from Sales Orders, 
-                  but we can allow manual creation if needed.
-                  For now we'll assume manual is secondary or handle it via New Page logic 
-                  that asks for an order first.
-                */}
-                <Link href="/dashboard/sales/deliveries/new">
-                    <Button>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Buat Surat Jalan
-                    </Button>
-                </Link>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">
-                        Pengiriman Terbaru
-                    </CardTitle>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <div className="relative">
-                            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Cari pengiriman..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-8 w-[250px]"
-                            />
-                        </div>
-                        <ListSortControls
-                            sortBy={sortBy}
-                            sortOrder={sortOrder}
-                            onSortByChange={setSortBy}
-                            onSortOrderChange={setSortOrder}
-                            options={[
-                                { value: 'created_at', label: 'Tanggal Dibuat' },
-                                { value: 'delivery_date', label: 'Tanggal Pengiriman' },
-                                { value: 'delivery_note_number', label: 'No. Surat Jalan' },
-                                { value: 'customer', label: 'Pelanggan' },
-                                { value: 'status', label: 'Status' },
-                            ]}
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>No. Surat Jalan</TableHead>
-                                <TableHead>Tanggal</TableHead>
-                                <TableHead>Pelanggan</TableHead>
-                                <TableHead>No. Pesanan</TableHead>
-                                <TableHead>Pengemudi/Kendaraan</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Aksi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {sortedNotes?.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                                        Tidak ada surat jalan.
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                sortedNotes?.map((note) => (
-                                    <TableRow key={note.id}>
-                                        <TableCell className="font-medium">{note.delivery_note_number}</TableCell>
-                                        <TableCell>{formatDate(note.delivery_date)}</TableCell>
-                                        <TableCell>
-                                            <div className="font-medium">{note.customers?.name}</div>
-                                            <div className="text-xs text-muted-foreground">{note.customers?.customer_code}</div>
-                                        </TableCell>
-                                        <TableCell>{note.sales_orders?.order_number}</TableCell>
-                                        <TableCell>
-                                            <div className="text-sm">{note.driver_name || '-'}</div>
-                                            <div className="text-xs text-muted-foreground">{note.vehicle_number}</div>
-                                        </TableCell>
-                                        <TableCell>{getStatusBadge(note.status)}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Button asChild variant="outline" size="sm">
-                                                    <Link href={`/dashboard/sales/deliveries/${note.id}`}>
-                                                        <Truck className="mr-2 h-4 w-4" />
-                                                        Lihat
-                                                    </Link>
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => handlePrint(note.id)}
-                                                >
-                                                    <Printer className="mr-2 h-4 w-4" />
-                                                    Cetak
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => handleDownload(note.id)}
-                                                >
-                                                    <Download className="mr-2 h-4 w-4" />
-                                                    PDF
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        </div>
+        <AccurateList<Row>
+            title="Surat Jalan"
+            rows={rows}
+            loading={isLoading}
+            newHref="/dashboard/sales/deliveries/new"
+            newLabel="Surat jalan baru"
+            queryKeys={[['delivery-notes']]}
+            exportName="Surat_Jalan"
+            emptyText="Tidak ada surat jalan."
+            rowHref={n => `/dashboard/sales/deliveries/${n.id}`}
+            search={n => `${n.delivery_note_number} ${n.customers?.name || ''} ${n.sales_orders?.order_number || ''} ${n.driver_name || ''} ${n.vehicle_number || ''}`}
+            defaultSort={{ key: 'delivery_date', order: 'desc' }}
+            filters={[
+                dateFilter<Row>('Tanggal', n => n.delivery_date),
+                entityFilter<Row>('customer', 'Pelanggan', rows, n => (n as any).customer_id, n => n.customers?.name),
+                fieldFilter<Row>('status', 'Status', ['draft', 'confirmed', 'shipped', 'delivered', 'completed', 'cancelled'], n => n.status),
+            ]}
+            columns={[
+                { key: 'number', label: 'Nomor #', width: 'w-44', render: n => n.delivery_note_number, sort: n => n.delivery_note_number || '' },
+                { key: 'delivery_date', label: 'Tanggal', width: 'w-32', render: n => formatDate(n.delivery_date), sort: n => new Date(n.delivery_date).getTime(), csv: n => formatDate(n.delivery_date) },
+                { key: 'customer', label: 'Pelanggan', render: n => n.customers?.name || '-', sort: n => (n.customers?.name || '').toLowerCase() },
+                { key: 'order', label: 'No. Pesanan', width: 'w-40', render: n => n.sales_orders?.order_number || '', sort: n => n.sales_orders?.order_number || '' },
+                { key: 'driver', label: 'Pengemudi / Kendaraan', width: 'w-56', optional: true, render: n => [n.driver_name, n.vehicle_number].filter(Boolean).join(' / ') || '-', sort: n => n.driver_name || '' },
+                { key: 'status', label: 'Status', width: 'w-60', render: n => <StatusBy status={n.status} label={doLabel(n.status)} />, sort: n => doLabel(n.status), csv: n => doLabel(n.status) },
+            ]}
+            rowActions={n => [
+                { label: 'Lihat', icon: <Truck className="h-4 w-4" />, href: `/dashboard/sales/deliveries/${n.id}` },
+                { label: 'Cetak', icon: <Printer className="h-4 w-4" />, onClick: () => handlePrint(n.id) },
+                { label: 'Unduh PDF', icon: <Download className="h-4 w-4" />, onClick: () => handleDownload(n.id) },
+            ]}
+        />
     )
 }

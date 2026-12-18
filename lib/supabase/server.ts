@@ -1,3 +1,4 @@
+import { supabaseUrl } from '@/lib/supabase/url'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
@@ -5,7 +6,7 @@ export async function createClient() {
     const cookieStore = await cookies()
 
     return createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        supabaseUrl(),
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
         {
             cookies: {
@@ -18,7 +19,7 @@ export async function createClient() {
 }
 export async function createAdminClient() {
     return createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        supabaseUrl(),
         process.env.SUPABASE_SERVICE_ROLE_KEY!,
         {
             cookies: {

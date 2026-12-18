@@ -1,5 +1,6 @@
 "use client"
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { useState } from 'react'
 import { useInventoryValuation, useCostLayers } from '@/lib/queries/cost-layers'
 import { DataTable } from '@/components/ui/data-table'
@@ -67,15 +68,7 @@ function InventoryValuationContent() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Penilaian Persediaan</h1>
-                    <p className="text-muted-foreground">
-                        Lihat total nilai persediaan, lapisan biaya, dan laporan penilaian
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
+        <AccListFrame title="Penilaian Persediaan" toolbarExtra={<><div className="flex items-center gap-2">
                     <Button variant="outline" size="icon" onClick={handleRefresh}>
                         <RefreshCw className="h-4 w-4" />
                     </Button>
@@ -83,8 +76,7 @@ function InventoryValuationContent() {
                         <Download className="mr-2 h-4 w-4" />
                         Ekspor
                     </Button>
-                </div>
-            </div>
+                </div></>}>
 
             <div className="grid gap-4 md:grid-cols-3">
                 <Card>
@@ -191,6 +183,6 @@ function InventoryValuationContent() {
                     </Card>
                 </TabsContent>
             </Tabs>
-        </div>
+        </AccListFrame>
     )
 }

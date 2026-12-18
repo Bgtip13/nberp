@@ -1,5 +1,6 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { formatCurrency } from '@/lib/utils'
 import { useState } from 'react'
 import { useInventoryStock, useLowStock } from '@/lib/queries/inventory'
@@ -9,14 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Search, AlertTriangle, Package, Warehouse, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
@@ -80,18 +74,11 @@ function InventoryContent() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h2 className="text-3xl font-bold text-slate-900">Manajemen Persediaan</h2>
-                    <p className="text-slate-500">Lacak dan kelola stok barang.</p>
-                </div>
-                <div className="flex gap-2 w-full md:w-auto">
+        <AccListFrame title="Manajemen Persediaan" toolbarExtra={<><div className="flex gap-2 w-full md:w-auto">
                     <Link href="/dashboard/inventory/adjustments" className="flex-1 md:flex-none">
                         <Button variant="outline" className="w-full">Penyesuaian Stok</Button>
                     </Link>
-                </div>
-            </div>
+                </div></>}>
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -322,6 +309,6 @@ function InventoryContent() {
                     </div>
                 </TabsContent>
             </Tabs>
-        </div >
+        </AccListFrame>
     )
 }

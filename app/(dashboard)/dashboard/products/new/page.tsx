@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, Controller } from 'react-hook-form'
@@ -68,6 +69,7 @@ export default function NewProductPage() {
     }
 
     return (
+        <AccDocFrame listHref="/dashboard/products" title="Data Baru">
         <div className="max-w-4xl mx-auto space-y-6">
             <div className="flex items-center gap-4">
                 <Link href="/dashboard/products">
@@ -76,7 +78,7 @@ export default function NewProductPage() {
                     </Button>
                 </Link>
                 <div>
-                    <h2 className="text-3xl font-bold text-slate-900">Tambah Produk Baru</h2>
+                    <h2 className="text-xl font-semibold text-slate-800">Tambah Produk Baru</h2>
                     <p className="text-slate-500">Isi rincian untuk produk katalog baru Anda.</p>
                 </div>
             </div>
@@ -313,5 +315,6 @@ export default function NewProductPage() {
             <CategoryDialog open={catOpen} onOpenChange={setCatOpen} onSaved={(row) => setValue('category_id', row.id, { shouldValidate: true })} />
             <UnitDialog open={uomOpen} onOpenChange={setUomOpen} onSaved={(row) => setValue('uom_id', row.id, { shouldValidate: true })} />
         </div>
+        </AccDocFrame>
     )
 }

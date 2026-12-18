@@ -1,11 +1,12 @@
 'use client';
 
+import { AccurateList, StatusText, type AccAction } from '@/components/erp/accurate-list'
 import React, { useState, useEffect } from 'react';
 import { formatDate } from '@/lib/utils';
 import { Users, Plus, Edit, Shield, Clock, MapPin, Mail, Phone, Key, UserPlus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
-import { useAuth } from '@/components/providers/auth-provider';
+import { useAuth, usePermission } from '@/components/providers/auth-provider';
 import { PermissionGuard } from '@/components/permission-guard';
 import { emitSoftRefresh } from '@/lib/soft-refresh';
 import { UserWithRoles, Role } from '@/lib/types/rbac';
@@ -151,122 +152,46 @@ function UserManagementContent() {
         }
     };
 
-    return (
-        <div className="h-[calc(100vh-112px)] flex flex-col space-y-6 overflow-hidden">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Manajemen Pengguna</h1>
-                    <p className="text-muted-foreground">Kelola pengguna dan peran.</p>
-                </div>
-                <PermissionGuard permission="settings.users.create">
-                    <Button onClick={() => setShowCreateDialog(true)}>
-                        <UserPlus className="mr-2 h-4 w-4" />
-                        Tambah Pengguna
-                    </Button>
-                </PermissionGuard>
-            </div>
+    const { hasPermission: canCreate } = usePermission('settings.users.create');
+    const { hasPermission: canManageRoles } = usePermission('settings.roles.manage');
+    const { hasPermission: canUpdate } = usePermission('settings.users.update');
+    const rows = users.map(u => ({ ...u, id: u.user_id }));
+    type Row = (typeof rows)[number];
 
-            <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                <CardHeader className="py-4">
-                    <CardTitle>Pengguna Sistem</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-1 overflow-auto p-0 border-t">
-                    <Table>
-                        <TableHeader className="sticky top-0 z-30 bg-white shadow-sm">
-                            <TableRow>
-                                <TableHead className="w-[180px]">Pengguna</TableHead>
-                                <TableHead>Kode Karyawan</TableHead>
-                                <TableHead>Peran</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Login Terakhir</TableHead>
-                                <TableHead className="text-right sticky top-0 right-0 bg-white border-l z-40 shadow-[-2px_0_5px_rgba(0,0,0,0.05)]">Aksi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
-                                        Memuat pengguna...
-                                    </TableCell>
-                                </TableRow>
-                            ) : users.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
-                                        Pengguna tidak ditemukan.
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                users.map((user) => (
-                                    <TableRow key={user.user_id}>
-                                        <TableCell>
-                                            <div className="flex flex-col">
-                                                <span className="font-medium text-sm">{user.full_name}</span>
-                                                <span className="text-xs text-muted-foreground">{user.email}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>{user.employee_code || '-'}</TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-wrap gap-1">
-                                                {user.roles && user.roles.length > 0 ? (
-                                                    user.roles.map((role) => (
-                                                        <Badge key={role.role_id} variant="secondary" className="text-[10px]">
-                                                            {role.role_name}
-                                                        </Badge>
-                                                    ))
-                                                ) : (
-                                                    <span className="text-xs text-muted-foreground">Tidak ada</span>
-                                                )}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={user.is_active ? 'default' : 'destructive'}>
-                                                {user.is_active ? 'Aktif' : 'Nonaktif'}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            {user.last_login ? (
-                                                <div className="flex items-center gap-1 text-xs">
-                                                    <Clock className="h-3 w-3 text-muted-foreground" />
-                                                    {formatDate(user.last_login)}
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground">Belum pernah</span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="text-right sticky right-0 bg-white group-hover:bg-slate-50 border-l z-20 shadow-[-2px_0_5px_rgba(0,0,0,0.05)] transition-colors">
-                                            <div className="flex items-center justify-end gap-2 pr-2">
-                                                <PermissionGuard permission="settings.roles.manage">
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => {
-                                                            setSelectedUser(user);
-                                                            setShowRolesDialog(true);
-                                                        }}
-                                                    >
-                                                        <Shield className="mr-2 h-4 w-4" />
-                                                        Peran
-                                                    </Button>
-                                                </PermissionGuard>
-                                                <PermissionGuard permission="settings.users.update">
-                                                    <Button
-                                                        variant={user.is_active ? "destructive" : "outline"}
-                                                        size="sm"
-                                                        onClick={() => handleToggleStatus(user.user_id, user.is_active)}
-                                                    >
-                                                        <Key className="mr-2 h-4 w-4" />
-                                                        {user.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                                                    </Button>
-                                                </PermissionGuard>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+    return (
+        <>
+            <AccurateList<Row>
+                title="Manajemen Pengguna"
+                rows={rows}
+                loading={loading}
+                onNew={canCreate ? () => setShowCreateDialog(true) : undefined}
+                newLabel="Tambah pengguna"
+                onRefresh={async () => { await loadData() }}
+                exportName="Pengguna"
+                emptyText="Pengguna tidak ditemukan."
+                search={u => `${u.full_name || ''} ${u.email || ''} ${u.employee_code || ''} ${(u.roles || []).map(r => r.role_name).join(' ')}`}
+                defaultSort={{ key: 'name', order: 'asc' }}
+                filters={[
+                    {
+                        key: 'status', label: 'Status',
+                        options: [{ value: 'all', label: 'Semua' }, { value: 'active', label: 'Aktif' }, { value: 'inactive', label: 'Nonaktif' }],
+                        test: (u, v) => (v === 'active' ? !!u.is_active : !u.is_active),
+                    },
+                ]}
+                columns={[
+                    { key: 'name', label: 'Pengguna', render: u => (<div className="flex flex-col"><span>{u.full_name}</span><span className="text-xs text-slate-500">{u.email}</span></div>), sort: u => (u.full_name || '').toLowerCase(), csv: u => `${u.full_name} <${u.email}>` },
+                    { key: 'code', label: 'Kode Karyawan', width: 'w-40', optional: true, render: u => u.employee_code || '-', sort: u => u.employee_code || '' },
+                    { key: 'roles', label: 'Peran', width: 'w-64', render: u => ((u.roles && u.roles.length) ? u.roles.map(r => r.role_name).join(', ') : <span className="text-slate-400">Tidak ada</span>), sort: u => (u.roles || []).map(r => r.role_name).join(', '), csv: u => (u.roles || []).map(r => r.role_name).join(', ') },
+                    { key: 'status', label: 'Status', width: 'w-32', render: u => <StatusText tone={u.is_active ? 'good' : 'bad'}>{u.is_active ? 'Aktif' : 'Nonaktif'}</StatusText>, sort: u => (u.is_active ? 1 : 0), csv: u => (u.is_active ? 'Aktif' : 'Nonaktif') },
+                    { key: 'last_login', label: 'Login Terakhir', width: 'w-44', optional: true, render: u => (u.last_login ? formatDate(u.last_login) : <span className="text-slate-400">Belum pernah</span>), sort: u => (u.last_login ? new Date(u.last_login).getTime() : 0), csv: u => (u.last_login ? formatDate(u.last_login) : '') },
+                ]}
+                rowActions={u => {
+                    const items: AccAction[] = [];
+                    if (canManageRoles) items.push({ label: 'Atur peran', icon: <Shield className="h-4 w-4" />, onClick: () => { setSelectedUser(u); setShowRolesDialog(true); } });
+                    if (canUpdate) items.push({ label: u.is_active ? 'Nonaktifkan' : 'Aktifkan', icon: <Key className="h-4 w-4" />, danger: u.is_active, onClick: () => handleToggleStatus(u.user_id, u.is_active) });
+                    return items;
+                }}
+            />
 
             {/* Create User Dialog */}
             <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
@@ -405,6 +330,6 @@ function UserManagementContent() {
                     </div>
                 </DialogContent>
             </Dialog>
-        </div >
-    );
+        </>
+    )
 }

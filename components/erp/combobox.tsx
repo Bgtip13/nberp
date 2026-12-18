@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export type ComboOption = { value: string; label: string; sub?: string; keywords?: string }
+export type ComboOption = { value: string; label: string; sub?: string; keywords?: string; /** teks rata kanan (mis. kode pelanggan), gaya Accurate */ right?: string }
 
 /**
  * Combobox ringan (tanpa portal) dengan pencarian dan navigasi keyboard.
@@ -79,7 +79,7 @@ export function Combobox({
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
             </div>
             {open && (
-                <div className="absolute left-0 right-0 top-full z-[160] mt-0.5 max-h-64 min-w-[16rem] overflow-y-auto rounded border border-slate-300 bg-white shadow-lg" role="listbox">
+                <div className="absolute left-0 right-0 top-full z-[160] mt-0.5 max-h-72 min-w-[20rem] overflow-y-auto rounded border border-slate-300 bg-white shadow-lg" role="listbox">
                     {list.length === 0 ? (
                         <div className="px-3 py-3 text-center text-xs text-slate-500">{emptyText}</div>
                     ) : list.map((o, i) => (
@@ -91,13 +91,16 @@ export function Combobox({
                             onMouseDown={e => { e.preventDefault(); pick(o) }}
                             onMouseEnter={() => setActive(i)}
                             className={cn(
-                                'flex w-full flex-col items-start px-3 py-1.5 text-left text-sm',
-                                i === active ? 'bg-sky-100' : 'hover:bg-slate-50',
+                                'flex w-full flex-col items-stretch border-b border-slate-100 px-3 py-2 text-left text-sm last:border-b-0',
+                                i === active ? 'bg-slate-200/80' : 'hover:bg-slate-50',
                                 o.value === value && 'font-semibold',
                             )}
                         >
-                            <span>{o.label}</span>
-                            {o.sub && <span className="text-xs text-slate-500">{o.sub}</span>}
+                            <span className="flex items-baseline justify-between gap-4">
+                                <span className="text-[15px] text-slate-800">{o.label}</span>
+                                {o.right && <span className="shrink-0 text-xs tabular-nums text-slate-600">{o.right}</span>}
+                            </span>
+                            {o.sub && <span className="mt-0.5 text-xs leading-snug text-slate-500">{o.sub}</span>}
                         </button>
                     ))}
                 </div>

@@ -245,9 +245,9 @@ export default function SetupWizardPage() {
                         {/* Step 1: Company Information */}
                         {currentStep === 1 && (
                             <div className="space-y-4">
-                                <div className="flex items-center gap-4 rounded-lg border bg-slate-50 p-4">
+                                <div className="flex flex-col items-start gap-4 rounded-lg border bg-slate-50 p-4 sm:flex-row sm:items-center">
                                     <BrandLogo className="h-16 w-16" textClassName="text-2xl" />
-                                    <div className="flex-1 space-y-2">
+                                    <div className="w-full flex-1 space-y-2">
                                         <Label htmlFor="logoFile">Logo perusahaan</Label>
                                         <Input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoChange} disabled={logoBusy} />
                                         <p className="text-xs text-muted-foreground">PNG/JPG/WEBP, maks 1 MB. Tampil di header, halaman login, dan dokumen.</p>
@@ -256,7 +256,7 @@ export default function SetupWizardPage() {
                                         <Button type="button" variant="outline" size="sm" onClick={handleLogoRemove} disabled={logoBusy}>Hapus</Button>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
                                         <Label htmlFor="companyName">Nama Perusahaan *</Label>
                                         <Input id="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
@@ -267,7 +267,7 @@ export default function SetupWizardPage() {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
                                         <Label htmlFor="npwp">NPWP</Label>
                                         <Input id="npwp" value={npwp} onChange={(e) => setNpwp(e.target.value)} placeholder="00.000.000.0-000.000" />
@@ -283,7 +283,7 @@ export default function SetupWizardPage() {
                                     <Textarea id="address" value={address} onChange={(e) => setAddress(e.target.value)} rows={2} />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
                                         <Label htmlFor="phone">Telepon</Label>
                                         <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="021-1234567 / 08xx-xxxx-xxxx" />
@@ -305,7 +305,7 @@ export default function SetupWizardPage() {
                                     </p>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
                                         <Label htmlFor="fyStart">Tanggal Mulai Tahun Buku</Label>
                                         <Input id="fyStart" type="date" value={fiscalYearStart} onChange={(e) => setFiscalYearStart(e.target.value)} />
@@ -341,7 +341,7 @@ export default function SetupWizardPage() {
                                     </Select>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
                                         <Label htmlFor="accountNumber">Nomor Rekening *</Label>
                                         <Input id="accountNumber" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />

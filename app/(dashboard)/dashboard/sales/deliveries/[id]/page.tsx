@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame, RelatedLinks } from '@/components/erp/accurate-ui'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft, Printer, Download } from 'lucide-react'
@@ -24,9 +25,11 @@ import { DeliveryWorkflowPanel } from '@/components/delivery/workflow-panel'
 
 export default function DeliveryNoteDetailsPage() {
     return (
+        <AccDocFrame listHref="/dashboard/sales/deliveries" title="Rincian">
         <PermissionGuard permission="sales.deliveries.read">
             <DeliveryNoteDetailsContent />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }
 
@@ -152,6 +155,14 @@ function DeliveryNoteDetailsContent() {
                 </Card>
 
                 <div className="space-y-6">
+                    <RelatedLinks
+                        items={[
+                            { label: 'Pesanan penjualan', hint: note.sales_orders?.order_number, href: `/dashboard/sales/orders/${note.sales_order_id}`, hidden: !note.sales_order_id },
+                            { label: 'Faktur penjualan terkait', hint: note.sales_orders?.order_number, href: `/dashboard/sales/invoices?q=${encodeURIComponent(note.sales_orders?.order_number || '')}`, hidden: !note.sales_orders?.order_number },
+                            { label: 'Profil & buku besar pelanggan', hint: note.customers?.name, href: `/dashboard/sales/customers/${note.customer_id}`, hidden: !note.customer_id },
+                        ]}
+                    />
+
                     <DeliveryWorkflowPanel noteId={note.id} status={note.status} invoiced={(note as any).invoiced}
                         method={(note as any).delivery_method} courierName={(note as any).courier_name}
                         trackingNumber={note.tracking_number} needsInstallation={(note as any).needs_installation} />

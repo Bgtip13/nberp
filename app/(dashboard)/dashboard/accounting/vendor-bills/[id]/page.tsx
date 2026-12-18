@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { formatCurrency } from '@/lib/utils'
 import React, { use } from 'react'
 import Link from 'next/link'
@@ -322,8 +323,10 @@ function VendorBillDetailContent({ id }: { id: string }) {
 export default function VendorBillDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params)
     return (
+        <AccDocFrame listHref="/dashboard/accounting/vendor-bills" title="Rincian">
         <PermissionGuard permission="accounting.vendor_bills.read">
             <VendorBillDetailContent id={id} />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }

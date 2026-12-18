@@ -1,12 +1,13 @@
 'use client'
 
+import { AccurateList, StatusBy, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
 import { useState, useEffect } from "react"
 import { PermissionGuard } from "@/components/permission-guard"
 import { createClient } from "@/lib/supabase/client"
 import { FleetDriver } from "@/types/fleet"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plus, Search, Pencil, Trash } from "lucide-react"
+import { Plus, Search, Pencil, Trash, Route } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import {
     Table,
@@ -44,7 +45,6 @@ export default function DriversPage() {
 function DriversContent() {
     const [drivers, setDrivers] = useState<FleetDriver[]>([])
     const [loading, setLoading] = useState(true)
-    const [search, setSearch] = useState("")
     const [isAddOpen, setIsAddOpen] = useState(false)
     const [editingDriver, setEditingDriver] = useState<FleetDriver | undefined>()
     const [deletingDriver, setDeletingDriver] = useState<FleetDriver | null>(null)
@@ -95,106 +95,35 @@ function DriversContent() {
         setDeletingDriver(null)
     }
 
-    const filteredDrivers = drivers.filter(d =>
-        d.employee?.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-        d.license_number.toLowerCase().includes(search.toLowerCase())
-    )
-
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'ACTIVE': return 'bg-green-100 text-green-800'
-            case 'SUSPENDED': return 'bg-red-100 text-red-800'
-            case 'ON_LEAVE': return 'bg-yellow-100 text-yellow-800'
-            default: return 'bg-slate-100 text-slate-800'
-        }
-    }
-
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Pengemudi</h1>
-                    <p className="text-muted-foreground">Kelola pengemudi dan SIM armada</p>
-                </div>
-                <Button onClick={() => setIsAddOpen(true)}>
-                    <Plus className="mr-2 h-4 w-4" /> Tambah Pengemudi
-                </Button>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">Daftar Pengemudi</CardTitle>
-                    <div className="relative w-full sm:w-[250px]">
-                        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Cari pengemudi..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="pl-9"
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Nama Pengemudi</TableHead>
-                                <TableHead>Nomor SIM</TableHead>
-                                <TableHead>Masa Berlaku SIM</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Aksi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">Memuat...</TableCell>
-                                </TableRow>
-                            ) : filteredDrivers.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">Pengemudi tidak ditemukan</TableCell>
-                                </TableRow>
-                            ) : (
-                                filteredDrivers.map((driver) => (
-                                    <TableRow key={driver.id}>
-                                        <TableCell className="font-medium">
-                                            <div>{driver.employee?.full_name || 'Tidak diketahui'}</div>
-                                            <div className="text-xs text-muted-foreground">{driver.employee?.employee_code}</div>
-                                        </TableCell>
-                                        <TableCell>{driver.license_number}</TableCell>
-                                        <TableCell>{format(new Date(driver.license_expiry), "MMM dd, yyyy")}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="outline" className={getStatusColor(driver.status)}>
-                                                {statusLabel(driver.status)}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setEditingDriver(driver)}
-                                                >
-                                                    <Pencil className="mr-2 h-4 w-4" />
-                                                    Ubah
-                                                </Button>
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={() => setDeletingDriver(driver)}
-                                                >
-                                                    <Trash className="mr-2 h-4 w-4" />
-                                                    Hapus
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+        <>
+            <AccurateList<FleetDriver>
+                title="Pengemudi"
+                rows={drivers}
+                loading={loading}
+                onNew={() => setIsAddOpen(true)}
+                newLabel="Tambah pengemudi"
+                onRefresh={fetchDrivers}
+                exportName="Pengemudi"
+                emptyText="Pengemudi tidak ditemukan"
+                search={d => `${d.employee?.full_name || ''} ${d.employee?.employee_code || ''} ${d.license_number}`}
+                defaultSort={{ key: 'name', order: 'asc' }}
+                filters={[
+                    fieldFilter<FleetDriver>('status', 'Status', ['ACTIVE', 'ON_LEAVE', 'SUSPENDED'], d => d.status),
+                ]}
+                columns={[
+                    { key: 'name', label: 'Nama Pengemudi', render: d => d.employee?.full_name || 'Tidak diketahui', sort: d => (d.employee?.full_name || '').toLowerCase() },
+                    { key: 'code', label: 'Kode Karyawan', width: 'w-40', optional: true, render: d => d.employee?.employee_code || '', sort: d => d.employee?.employee_code || '' },
+                    { key: 'license', label: 'Nomor SIM', width: 'w-48', render: d => d.license_number, sort: d => d.license_number || '' },
+                    { key: 'expiry', label: 'Masa Berlaku SIM', width: 'w-48', render: d => format(new Date(d.license_expiry), 'dd/MM/yyyy'), sort: d => new Date(d.license_expiry).getTime(), csv: d => format(new Date(d.license_expiry), 'dd/MM/yyyy'), cellClassName: d => (new Date(d.license_expiry) < new Date() ? 'text-red-600 font-semibold' : undefined) },
+                    { key: 'status', label: 'Status', width: 'w-40', render: d => <StatusBy status={d.status} />, sort: d => statusLabel(d.status), csv: d => statusLabel(d.status) },
+                ]}
+                rowActions={d => [
+                    { label: 'Ubah', icon: <Pencil className="h-4 w-4" />, onClick: () => setEditingDriver(d) },
+                    { label: 'Riwayat perjalanan', icon: <Route className="h-4 w-4" />, href: `/dashboard/fleet/trips?q=${encodeURIComponent(d.employee?.full_name || '')}` },
+                    { label: 'Hapus', icon: <Trash className="h-4 w-4" />, danger: true, onClick: () => setDeletingDriver(d) },
+                ] as AccAction[]}
+            />
 
             <DriverDialog
                 open={isAddOpen}
@@ -223,6 +152,6 @@ function DriversContent() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </>
     )
 }

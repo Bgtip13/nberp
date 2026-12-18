@@ -1,30 +1,15 @@
 'use client'
 
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { MoreVertical } from 'lucide-react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useDeleteProduct } from '@/lib/queries/products'
 import { toast } from 'sonner'
 import { useState } from 'react'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 export function ProductsTable({
     products,
@@ -127,22 +112,18 @@ export function ProductsTable({
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <div className="flex items-center justify-end gap-2">
-                                        <Button variant="outline" size="sm" asChild>
+                                    <div className="flex items-center justify-end"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Aksi" className="rounded p-1.5 text-slate-500 hover:bg-slate-200"><MoreVertical className="h-4 w-4" /></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-48">
+                                        <DropdownMenuItem asChild>
                                             <Link href={`/dashboard/products/${product.id}/edit`}>
                                                 <Pencil className="mr-2 h-4 w-4" />
                                                 Ubah
                                             </Link>
-                                        </Button>
-                                        <Button
-                                            variant="destructive"
-                                            size="sm"
-                                            onClick={() => setDeletingId(product.id)}
-                                        >
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => setDeletingId(product.id)} className="text-red-600 focus:text-red-600">
                                             <Trash2 className="mr-2 h-4 w-4" />
                                             Hapus
-                                        </Button>
-                                    </div>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent></DropdownMenu></div>
                                 </TableCell>
                             </TableRow>
                         ))

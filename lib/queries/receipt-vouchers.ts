@@ -95,7 +95,7 @@ export function useCreateReceiptVoucher() {
                 for (const alloc of invoiceAllocations) {
                     const { data: invoice } = await supabase
                         .from('customer_invoices_accounting')
-                        .select('total_amount, amount_received')
+                        .select('invoice_number, total_amount, amount_received')
                         .eq('id', alloc.invoice_id)
                         .single()
 
@@ -111,6 +111,23 @@ export function useCreateReceiptVoucher() {
                                 payment_status: paymentStatus
                             })
                             .eq('id', alloc.invoice_id)
+
+                        // Samakan dengan Faktur Penjualan (daftar penjualan membaca amount_paid dari sana)
+                        const { data: salesInvoice } = await supabase
+                            .from('sales_invoices')
+                            .select('id, total_amount, amount_paid, status')
+                            .eq('invoice_number', invoice.invoice_number)
+                            .maybeSingle()
+                        if (salesInvoice && salesInvoice.status !== 'void') {
+                            const paid = Math.min(Number(salesInvoice.total_amount || 0), Number(salesInvoice.amount_paid || 0) + alloc.amount_allocated)
+                            await supabase
+                                .from('sales_invoices')
+                                .update({
+                                    amount_paid: paid,
+                                    status: paid >= Number(salesInvoice.total_amount || 0) ? 'paid' : salesInvoice.status,
+                                })
+                                .eq('id', salesInvoice.id)
+                        }
                     }
                 }
             }
@@ -131,6 +148,7 @@ export function useCreateReceiptVoucher() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['receipt-vouchers'] })
             queryClient.invalidateQueries({ queryKey: ['customer-invoices-accounting'] })
+            queryClient.invalidateQueries({ queryKey: ['sales-invoices'] })
             queryClient.invalidateQueries({ queryKey: ['customers'] })
             queryClient.invalidateQueries({ queryKey: ['journal-entries'] })
             queryClient.invalidateQueries({ queryKey: ['bank-accounts'] })

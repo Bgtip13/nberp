@@ -1,36 +1,16 @@
 'use client'
 
-import { formatCurrency } from '@/lib/utils'
-import { useState } from 'react'
+import { DocTabs, SideTabs, SplitSave, TotalBox } from '@/components/erp/accurate-ui'
+import { formatNumber } from '@/lib/utils'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useForm, Controller } from 'react-hook-form'
 import { useChartOfAccounts } from '@/lib/queries/chart-of-accounts'
 import { useCreateJournalEntry } from '@/lib/queries/journal-entries'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Combobox } from '@/components/erp/combobox'
 import { toast } from 'sonner'
-import { ArrowLeft, Plus, Trash2, AlertCircle, Save, FileText } from 'lucide-react'
-import Link from 'next/link'
+import { FileText, NotebookPen, Trash2 } from 'lucide-react'
 import { PermissionGuard } from '@/components/permission-guard'
 
 type JournalLine = {
@@ -63,85 +43,65 @@ function NewJournalEntryContent() {
     const createEntry = useCreateJournalEntry()
 
     const [lines, setLines] = useState<JournalLine[]>([])
-    const [selectedAccountId, setSelectedAccountId] = useState('')
-    const [accountSearch, setAccountSearch] = useState('')
-    const [lineDescription, setLineDescription] = useState('')
-    const [debitAmount, setDebitAmount] = useState('')
-    const [creditAmount, setCreditAmount] = useState('')
+    const [journalDate, setJournalDate] = useState(new Date().toISOString().split('T')[0])
+    const [referenceNumber, setReferenceNumber] = useState('')
+    const [narration, setNarration] = useState('')
+    const [section, setSection] = useState<'rincian' | 'catatan'>('rincian')
 
-    const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
-        defaultValues: {
-            journal_date: new Date().toISOString().split('T')[0],
-            reference_number: '',
-            narration: '',
-        }
-    })
+    const accountOptions = useMemo(() => (accounts || [])
+        .filter(acc => !lines.some(line => line.account_id === acc.id))
+        .map(acc => ({
+            value: acc.id,
+            label: acc.account_name,
+            right: acc.account_code,
+            keywords: `${acc.account_code} ${acc.account_name}`,
+        })), [accounts, lines])
 
-    // Filter out accounts already used in lines
-    const availableAccounts = accounts?.filter(
-        acc => !lines.some(line => line.account_id === acc.id)
-    )
-    const filteredAccounts = availableAccounts?.filter((account) => {
-        const query = accountSearch.trim().toLowerCase()
-        if (!query) return true
-        return `${account.account_code} ${account.account_name}`.toLowerCase().includes(query)
-    })
-
-    const handleAddLine = () => {
-        if (!selectedAccountId) {
-            toast.error('Silakan pilih akun')
-            return
-        }
-
-        const debit = parseFloat(debitAmount) || 0
-        const credit = parseFloat(creditAmount) || 0
-
-        if (debit === 0 && credit === 0) {
-            toast.error('Isi jumlah debit atau kredit')
-            return
-        }
-
-        if (debit > 0 && credit > 0) {
-            toast.error('Satu baris tidak boleh memiliki debit dan kredit sekaligus')
-            return
-        }
-
-        const account = accounts?.find(a => a.id === selectedAccountId)
+    const addAccount = (accountId: string) => {
+        const account = accounts?.find(a => a.id === accountId)
         if (!account) return
-
-        const newLine: JournalLine = {
+        setLines(prev => [...prev, {
             id: Math.random().toString(),
-            account_id: selectedAccountId,
+            account_id: account.id,
             account_name: account.account_name,
             account_code: account.account_code,
-            description: lineDescription || '',
-            debit_amount: debit,
-            credit_amount: credit,
-        }
-
-        setLines([...lines, newLine])
-        setSelectedAccountId('')
-        setAccountSearch('')
-        setLineDescription('')
-        setDebitAmount('')
-        setCreditAmount('')
+            description: '',
+            debit_amount: 0,
+            credit_amount: 0,
+        }])
     }
 
-    const handleRemoveLine = (id: string) => {
-        setLines(lines.filter(line => line.id !== id))
+    // Isi debit mengosongkan kredit pada baris yang sama, dan sebaliknya
+    const updateLine = (id: string, patch: Partial<Pick<JournalLine, 'description' | 'debit_amount' | 'credit_amount'>>) => {
+        setLines(prev => prev.map(l => {
+            if (l.id !== id) return l
+            const next = { ...l, ...patch }
+            if (patch.debit_amount && patch.debit_amount > 0) next.credit_amount = 0
+            if (patch.credit_amount && patch.credit_amount > 0) next.debit_amount = 0
+            return next
+        }))
     }
+
+    const handleRemoveLine = (id: string) => setLines(prev => prev.filter(line => line.id !== id))
 
     const totalDebits = lines.reduce((sum, line) => sum + line.debit_amount, 0)
     const totalCredits = lines.reduce((sum, line) => sum + line.credit_amount, 0)
     const difference = totalDebits - totalCredits
     const isBalanced = Math.abs(difference) < 0.01
 
-    const onSubmit = async (data: FormData, status: 'draft' | 'posted') => {
+    const submit = async (status: 'draft' | 'posted') => {
+        if (!journalDate) {
+            toast.error('Tanggal wajib diisi')
+            return
+        }
         if (lines.length < 2) {
             toast.error('Jurnal minimal harus memiliki 2 baris')
             return
         }
-
+        if (lines.some(l => l.debit_amount === 0 && l.credit_amount === 0)) {
+            toast.error('Setiap baris harus memiliki debit atau kredit')
+            return
+        }
         if (!isBalanced) {
             toast.error('Jurnal tidak seimbang. Total debit harus sama dengan total kredit.')
             return
@@ -151,9 +111,9 @@ function NewJournalEntryContent() {
             await createEntry.mutateAsync({
                 entry: {
                     journal_type: 'MANUAL',
-                    journal_date: data.journal_date,
-                    reference_number: data.reference_number || undefined,
-                    narration: data.narration || undefined,
+                    journal_date: journalDate,
+                    reference_number: referenceNumber || undefined,
+                    narration: narration || undefined,
                     status,
                 },
                 lines: lines.map(line => ({
@@ -165,275 +125,135 @@ function NewJournalEntryContent() {
             })
 
             router.push('/dashboard/accounting/journal-entries')
-        } catch (error) {
+        } catch {
             // Error handled by mutation
         }
     }
 
+    const lbl = 'text-[15px] text-slate-700'
+    const req = <span className="ml-1 text-red-500">*</span>
+    const inputCls = 'h-10 rounded border-slate-300 bg-white text-[15px] shadow-none'
+    const listHref = '/dashboard/accounting/journal-entries'
+    const canSave = lines.length >= 2 && !createEntry.isPending
+
     return (
-        <div className="max-w-6xl mx-auto space-y-6 pb-20">
-            <div className="flex items-center gap-4">
-                <Link href="/dashboard/accounting/journal-entries">
-                    <Button variant="ghost" size="icon" className="h-9 w-9">
-                        <ArrowLeft className="h-5 w-5" />
-                    </Button>
-                </Link>
-                <div>
-                    <h2 className="text-3xl font-bold text-slate-900">Jurnal Umum Baru</h2>
-                    <p className="text-slate-500 mt-1">Buat posting buku besar manual</p>
+        <div className="-m-3 flex min-h-[calc(100vh-5.25rem)] flex-col bg-white sm:-m-5">
+            <DocTabs listHref={listHref} closeHref={listHref} title="Data Baru" />
+
+            <div className="grid shrink-0 items-start gap-x-8 gap-y-3 border-b border-slate-200 px-4 py-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]">
+                <div className="space-y-3">
+                    <div className="grid grid-cols-[8rem_1fr] items-center gap-2">
+                        <span className={lbl}>Tanggal{req}</span>
+                        <Input className={inputCls + ' max-w-[14rem]'} type="date" value={journalDate} onChange={e => setJournalDate(e.target.value)} />
+                    </div>
+                    <div className="grid grid-cols-[8rem_1fr] items-center gap-2">
+                        <span className={lbl}>No. Referensi</span>
+                        <Input className={inputCls} value={referenceNumber} onChange={e => setReferenceNumber(e.target.value)} placeholder="Opsional" />
+                    </div>
+                </div>
+
+                <div className="space-y-3">
+                    <div className="grid grid-cols-[8rem_1fr] items-center gap-2">
+                        <span className={lbl}>No Jurnal #{req}</span>
+                        <Input className={inputCls + ' bg-slate-100 font-mono'} readOnly tabIndex={-1} value="(Otomatis)" />
+                    </div>
+                    <div className="grid grid-cols-[8rem_1fr] items-start gap-2">
+                        <span className={lbl + ' pt-2'}>Keterangan</span>
+                        <Textarea rows={2} value={narration} onChange={e => setNarration(e.target.value)} placeholder="Deskripsi jurnal" className="text-[15px]" />
+                    </div>
+                </div>
+
+                <div className="flex flex-col items-end gap-2">
+                    <SplitSave
+                        title="Simpan sebagai draf"
+                        saving={createEntry.isPending}
+                        disabled={!canSave}
+                        onSave={() => submit('draft')}
+                        items={[
+                            { label: 'Simpan Draf', onClick: () => submit('draft'), disabled: !canSave },
+                            { label: 'Simpan & Posting', onClick: () => submit('posted'), disabled: !canSave || !isBalanced },
+                        ]}
+                    />
                 </div>
             </div>
 
-            <form onSubmit={handleSubmit((data) => onSubmit(data, 'draft'))} className="space-y-6">
-                {/* Header Information */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-lg flex items-center gap-2">
-                            <FileText className="h-5 w-5 text-slate-400" />
-                            Rincian Jurnal
-                        </CardTitle>
-                        <CardDescription>Informasi dasar jurnal ini</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="journal_date">Tanggal *</Label>
-                                <Input
-                                    id="journal_date"
-                                    type="date"
-                                    {...register('journal_date', { required: 'Date is required' })}
-                                    className={errors.journal_date ? 'border-red-500' : ''}
-                                />
-                                {errors.journal_date && (
-                                    <p className="text-xs text-red-500 font-medium">{errors.journal_date.message}</p>
-                                )}
+            <div className="flex min-h-0 flex-1 bg-slate-50 px-3 pt-3">
+                <SideTabs
+                    value={section}
+                    onChange={setSection}
+                    items={[
+                        { id: 'rincian', title: 'Rincian Akun', icon: <FileText className="h-5 w-5" /> },
+                        { id: 'catatan', title: 'Catatan', icon: <NotebookPen className="h-5 w-5" /> },
+                    ]}
+                />
+                <div className="flex min-w-0 flex-1 flex-col rounded border border-slate-300 bg-white">
+                    {section === 'rincian' && (
+                        <>
+                            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
+                                <span className={`text-[13px] ${lines.length > 0 && !isBalanced ? 'font-semibold text-red-600' : 'text-slate-500'}`}>
+                                    {lines.length === 0 ? '' : isBalanced ? 'Seimbang' : `Selisih ${formatNumber(Math.abs(difference), 0)} (${difference > 0 ? 'debit lebih besar' : 'kredit lebih besar'})`}
+                                </span>
+                                <h2 className="text-xl text-slate-800">Rincian Akun{req}</h2>
                             </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="reference_number">Nomor Referensi</Label>
-                                <Input
-                                    id="reference_number"
-                                    {...register('reference_number')}
-                                    placeholder="mis. REF-001"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="narration">Keterangan</Label>
-                            <Textarea
-                                id="narration"
-                                {...register('narration')}
-                                placeholder="Keterangan singkat jurnal ini..."
-                                rows={3}
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Add Line Section */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-lg">Tambah Baris Jurnal</CardTitle>
-                        <CardDescription>Pilih akun dan isi jumlah debit atau kredit</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                            <div className="md:col-span-2 space-y-2">
-                                <Label>Akun *</Label>
-                                <Select
-                                    value={selectedAccountId}
-                                    onValueChange={(value) => {
-                                        setSelectedAccountId(value)
-                                        setAccountSearch('')
-                                    }}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Pilih akun" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <div className="p-2 border-b">
-                                            <Input
-                                                value={accountSearch}
-                                                onChange={(e) => setAccountSearch(e.target.value)}
-                                                onKeyDown={(e) => e.stopPropagation()}
-                                                placeholder="Cari akun..."
-                                                className="h-8"
-                                            />
-                                        </div>
-                                        {filteredAccounts?.length ? (
-                                            filteredAccounts.map((account) => (
-                                                <SelectItem key={account.id} value={account.id}>
-                                                    {account.account_code} - {account.account_name}
-                                                </SelectItem>
-                                            ))
-                                        ) : (
-                                            <div className="px-2 py-3 text-sm text-slate-500">
-                                                Tidak ada akun yang cocok.
-                                            </div>
+                            <div className="acc-scroll min-h-0 flex-1 overflow-auto">
+                                <table className="w-full min-w-[820px] border-collapse text-[15px]">
+                                    <thead>
+                                        <tr className="bg-[var(--acc-head)] text-[13px] text-white">
+                                            <th className="w-10 px-2 py-2.5" />
+                                            <th className="w-32 px-3 py-2.5 text-left font-semibold">Kode Akun</th>
+                                            <th className="px-3 py-2.5 text-left font-semibold">Nama Akun</th>
+                                            <th className="w-56 px-3 py-2.5 text-left font-semibold">Keterangan</th>
+                                            <th className="w-40 px-3 py-2.5 text-right font-semibold">Debit</th>
+                                            <th className="w-40 px-3 py-2.5 text-right font-semibold">Kredit</th>
+                                            <th className="w-12 px-2 py-2.5" />
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {lines.length === 0 && (
+                                            <tr><td colSpan={7} className="h-24 text-center text-slate-500">Belum ada data. Pilih akun pada baris di bawah.</td></tr>
                                         )}
-                                    </SelectContent>
-                                </Select>
+                                        {lines.map((line, i) => (
+                                            <tr key={line.id} className="border-b border-slate-200 hover:bg-[var(--acc-row-hover)]">
+                                                <td className="px-2 py-2 text-center text-xs text-slate-400">{i + 1}</td>
+                                                <td className="px-3 py-2 font-mono text-slate-600">{line.account_code}</td>
+                                                <td className="px-3 py-2">{line.account_name}</td>
+                                                <td className="px-3 py-1.5"><Input className="h-8" value={line.description} onChange={e => updateLine(line.id, { description: e.target.value })} placeholder="Opsional" /></td>
+                                                <td className="px-3 py-1.5"><Input type="number" min={0} step="0.01" className="h-8 text-right" value={line.debit_amount || ''} onChange={e => updateLine(line.id, { debit_amount: parseFloat(e.target.value) || 0 })} placeholder="0" /></td>
+                                                <td className="px-3 py-1.5"><Input type="number" min={0} step="0.01" className="h-8 text-right" value={line.credit_amount || ''} onChange={e => updateLine(line.id, { credit_amount: parseFloat(e.target.value) || 0 })} placeholder="0" /></td>
+                                                <td className="px-2 py-2 text-center">
+                                                    <button type="button" aria-label="Hapus baris" onClick={() => handleRemoveLine(line.id)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        <tr className="bg-slate-50">
+                                            <td className="px-2 py-2" />
+                                            <td className="px-3 py-2" colSpan={6}>
+                                                <Combobox options={accountOptions} onChange={id => addAccount(id)} clearOnSelect className="[&>div:first-child]:h-9" placeholder="Cari/Pilih Akun untuk menambah baris..." emptyText="Akun tidak ditemukan atau sudah dipakai" />
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
-
-                            <div className="space-y-2">
-                                <Label>Debit (Rp)</Label>
-                                <Input
-                                    type="number"
-                                    step="0.01"
-                                    value={debitAmount}
-                                    onChange={(e) => {
-                                        setDebitAmount(e.target.value)
-                                        if (e.target.value) setCreditAmount('')
-                                    }}
-                                    placeholder="0.00"
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label>Kredit (Rp)</Label>
-                                <Input
-                                    type="number"
-                                    step="0.01"
-                                    value={creditAmount}
-                                    onChange={(e) => {
-                                        setCreditAmount(e.target.value)
-                                        if (e.target.value) setDebitAmount('')
-                                    }}
-                                    placeholder="0.00"
-                                />
-                            </div>
-
-                            <div className="flex items-end">
-                                <Button type="button" onClick={handleAddLine} className="w-full">
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Tambah
-                                </Button>
-                            </div>
+                        </>
+                    )}
+                    {section === 'catatan' && (
+                        <div className="space-y-2 p-5 text-[15px] text-slate-600">
+                            <h2 className="text-xl text-slate-800">Catatan</h2>
+                            <p>Keterangan jurnal diisi pada kolom Keterangan di bagian atas form, dan keterangan per baris pada tabel rincian.</p>
                         </div>
-
-                        <div className="space-y-2">
-                            <Label>Keterangan Baris</Label>
-                            <Input
-                                value={lineDescription}
-                                onChange={(e) => setLineDescription(e.target.value)}
-                                placeholder="Keterangan opsional untuk baris ini..."
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Journal Lines Table */}
-                <Card>
-                    <CardHeader>
-                        <div className="flex justify-between items-center">
-                            <div>
-                                <CardTitle className="text-lg">Baris Jurnal</CardTitle>
-                                <CardDescription>Periksa dan verifikasi semua entri</CardDescription>
-                            </div>
-                            <Badge variant={isBalanced ? 'default' : 'destructive'} className="text-sm">
-                                {isBalanced ? 'Seimbang' : 'Tidak Seimbang'}
-                            </Badge>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        {lines.length === 0 ? (
-                            <div className="text-center py-12 text-slate-500">
-                                <FileText className="h-12 w-12 mx-auto mb-4 opacity-20" />
-                                <p>Belum ada baris jurnal</p>
-                                <p className="text-sm">Tambahkan minimal 2 baris untuk membuat jurnal</p>
-                            </div>
-                        ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Akun</TableHead>
-                                        <TableHead>Deskripsi</TableHead>
-                                        <TableHead className="text-right">Debit</TableHead>
-                                        <TableHead className="text-right">Kredit</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {lines.map((line) => (
-                                        <TableRow key={line.id}>
-                                            <TableCell>
-                                                <div className="font-medium">{line.account_code}</div>
-                                                <div className="text-sm text-slate-500">{line.account_name}</div>
-                                            </TableCell>
-                                            <TableCell className="text-sm text-slate-600">
-                                                {line.description || '-'}
-                                            </TableCell>
-                                            <TableCell className="text-right font-mono">
-                                                {line.debit_amount > 0 ? line.debit_amount.toFixed(2) : '-'}
-                                            </TableCell>
-                                            <TableCell className="text-right font-mono">
-                                                {line.credit_amount > 0 ? line.credit_amount.toFixed(2) : '-'}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => handleRemoveLine(line.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4 text-red-500" />
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                    <TableRow className="bg-slate-50 font-bold">
-                                        <TableCell colSpan={2} className="text-right">TOTAL</TableCell>
-                                        <TableCell className="text-right font-mono text-lg">
-                                            {totalDebits.toFixed(2)}
-                                        </TableCell>
-                                        <TableCell className="text-right font-mono text-lg">
-                                            {totalCredits.toFixed(2)}
-                                        </TableCell>
-                                        <TableCell></TableCell>
-                                    </TableRow>
-                                </TableBody>
-                            </Table>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Balance Alert */}
-                {lines.length > 0 && !isBalanced && (
-                    <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertDescription>
-                            Jurnal tidak seimbang. Selisih: {formatCurrency(Math.abs(difference))}
-                            {difference > 0 ? ' (Debit melebihi Kredit)' : ' (Kredit melebihi Debit)'}
-                        </AlertDescription>
-                    </Alert>
-                )}
-
-                {/* Action Buttons */}
-                <div className="flex gap-3 justify-end">
-                    <Link href="/dashboard/accounting/journal-entries">
-                        <Button type="button" variant="outline">
-                            Batal
-                        </Button>
-                    </Link>
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        disabled={createEntry.isPending || lines.length < 2 || !isBalanced}
-                    >
-                        <Save className="mr-2 h-4 w-4" />
-                        Simpan sebagai Draf
-                    </Button>
-                    <Button
-                        type="button"
-                        onClick={handleSubmit((data) => onSubmit(data, 'posted'))}
-                        disabled={createEntry.isPending || lines.length < 2 || !isBalanced}
-                    >
-                        <FileText className="mr-2 h-4 w-4" />
-                        {createEntry.isPending ? 'Memposting...' : 'Posting Jurnal'}
-                    </Button>
+                    )}
                 </div>
-            </form>
+            </div>
+
+            <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
+                <div className="flex w-full max-w-3xl flex-wrap rounded border border-slate-300 bg-white">
+                    <TotalBox label="Total Debit">{formatNumber(totalDebits, 0)}</TotalBox>
+                    <TotalBox label="Total Kredit">{formatNumber(totalCredits, 0)}</TotalBox>
+                    <TotalBox label="Selisih" strong>
+                        <span className={isBalanced ? 'text-emerald-700' : 'text-red-600'}>{formatNumber(Math.abs(difference), 0)}</span>
+                    </TotalBox>
+                </div>
+            </div>
         </div>
     )
 }

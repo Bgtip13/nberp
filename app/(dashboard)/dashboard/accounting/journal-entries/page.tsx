@@ -1,16 +1,10 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { AccurateList, StatusBy, dateFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
 import { useJournalEntries, usePostJournalEntry } from '@/lib/queries/journal-entries'
 import { PermissionGuard } from '@/components/permission-guard'
-import { FileText, Plus, CheckCircle, Eye, Send } from 'lucide-react'
-import Link from 'next/link'
-import { formatDate, formatCurrency } from '@/lib/utils'
-import { ListSortControls } from '@/components/list-sort-controls'
-import { useMemo, useState } from 'react'
+import { Eye, Send } from 'lucide-react'
+import { formatDate, formatNumber } from '@/lib/utils'
 import { statusLabel } from '@/lib/status-labels'
 
 export default function JournalEntriesPage() {
@@ -24,8 +18,6 @@ export default function JournalEntriesPage() {
 function JournalEntriesContent() {
     const { data: entries, isLoading } = useJournalEntries()
     const postEntry = usePostJournalEntry()
-    const [sortBy, setSortBy] = useState('journal_date')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
 
     const getStatusBadge = (status: string) => {
         const colors: Record<string, string> = {
@@ -47,164 +39,49 @@ function JournalEntriesContent() {
         return labels[type] || type
     }
 
-    const sortedEntries = useMemo(() => {
-        const data = entries ? [...entries] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            journal_date: (row) => new Date(row.journal_date).getTime(),
-            journal_number: (row) => String(row.journal_number || ''),
-            journal_type: (row) => String(row.journal_type || ''),
-            total_debit: (row) => Number(row.total_debit || 0),
-            total_credit: (row) => Number(row.total_credit || 0),
-            status: (row) => String(row.status || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.journal_date
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [entries, sortBy, sortOrder])
+    type Row = NonNullable<typeof entries>[number]
+    const rows = entries || []
+    const posted = rows.filter(e => e.status === 'posted').length
+    const drafts = rows.filter(e => e.status === 'draft').length
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Jurnal Umum</h1>
-                    <p className="text-muted-foreground">Lihat dan kelola posting buku besar</p>
+        <AccurateList<Row>
+            title="Jurnal Umum"
+            rows={rows}
+            loading={isLoading}
+            newHref="/dashboard/accounting/journal-entries/new"
+            newLabel="Jurnal umum baru"
+            queryKeys={[['journal-entries']]}
+            exportName="Jurnal_Umum"
+            emptyText="Jurnal tidak ditemukan"
+            rowHref={e => `/dashboard/accounting/journal-entries/${e.id}`}
+            search={e => `${e.journal_number} ${e.narration || ''}`}
+            defaultSort={{ key: 'journal_date', order: 'desc' }}
+            toolbarExtra={
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
+                    <span>Terposting: <b className="text-slate-900">{posted}</b></span>
+                    <span>Draf: <b className="text-slate-900">{drafts}</b></span>
                 </div>
-                <Button asChild>
-                    <Link href="/dashboard/accounting/journal-entries/new">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Jurnal Umum Baru
-                    </Link>
-                </Button>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Jurnal</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{entries?.length || 0}</div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Terposting</CardTitle>
-                        <CheckCircle className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {entries?.filter(e => e.status === 'posted').length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Draf</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {entries?.filter(e => e.status === 'draft').length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">Semua Jurnal Umum</CardTitle>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <CardDescription>Lihat semua posting buku besar</CardDescription>
-                        <ListSortControls
-                            sortBy={sortBy}
-                            sortOrder={sortOrder}
-                            onSortByChange={setSortBy}
-                            onSortOrderChange={setSortOrder}
-                            options={[
-                                { value: 'journal_date', label: 'Tanggal Dibuat' },
-                                { value: 'journal_number', label: 'No. Jurnal' },
-                                { value: 'journal_type', label: 'Tipe' },
-                                { value: 'total_debit', label: 'Debit' },
-                                { value: 'total_credit', label: 'Kredit' },
-                                { value: 'status', label: 'Status' },
-                            ]}
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                        <div className="text-center py-8 text-muted-foreground">Memuat jurnal...</div>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>No. Jurnal</TableHead>
-                                    <TableHead>Tanggal</TableHead>
-                                    <TableHead>Tipe</TableHead>
-                                    <TableHead>Keterangan</TableHead>
-                                    <TableHead className="text-right">Debit</TableHead>
-                                    <TableHead className="text-right">Kredit</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Aksi</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {sortedEntries?.map((entry) => (
-                                    <TableRow key={entry.id}>
-                                        <TableCell className="font-mono font-medium">{entry.journal_number}</TableCell>
-                                        <TableCell>{formatDate(entry.journal_date)}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="outline">{getTypeLabel(entry.journal_type)}</Badge>
-                                        </TableCell>
-                                        <TableCell className="max-w-xs truncate">{entry.narration}</TableCell>
-                                        <TableCell className="text-right font-mono">
-                                            {formatCurrency(entry.total_debit)}
-                                        </TableCell>
-                                        <TableCell className="text-right font-mono">
-                                            {formatCurrency(entry.total_credit)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge className={getStatusBadge(entry.status)} variant="outline">
-                                                {statusLabel(entry.status)}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Button asChild variant="outline" size="sm">
-                                                    <Link href={`/dashboard/accounting/journal-entries/${entry.id}`}>
-                                                        <Eye className="mr-2 h-4 w-4" />
-                                                        Lihat
-                                                    </Link>
-                                                </Button>
-                                                {entry.status === 'draft' && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => postEntry.mutate(entry.id)}
-                                                        disabled={postEntry.isPending}
-                                                    >
-                                                        <Send className="mr-2 h-4 w-4" />
-                                                        Posting
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
-        </div>
+            }
+            filters={[
+                dateFilter<Row>('Tanggal', e => e.journal_date),
+                fieldFilter<Row>('type', 'Tipe', ['OPENING', 'MANUAL', 'AUTO', 'ADJUSTMENT', 'CLOSING'], e => e.journal_type),
+                fieldFilter<Row>('status', 'Status', ['draft', 'posted', 'cancelled'], e => e.status),
+            ]}
+            columns={[
+                { key: 'journal_number', label: 'Nomor #', width: 'w-44', render: e => e.journal_number, sort: e => String(e.journal_number || '') },
+                { key: 'journal_date', label: 'Tanggal', width: 'w-32', render: e => formatDate(e.journal_date), sort: e => new Date(e.journal_date).getTime(), csv: e => formatDate(e.journal_date) },
+                { key: 'journal_type', label: 'Tipe', width: 'w-36', render: e => getTypeLabel(e.journal_type), sort: e => String(e.journal_type || ''), csv: e => getTypeLabel(e.journal_type) },
+                { key: 'narration', label: 'Keterangan', optional: true, render: e => e.narration, sort: e => String(e.narration || '').toLowerCase() },
+                { key: 'status', label: 'Status', width: 'w-36', render: e => <StatusBy status={e.status} />, sort: e => statusLabel(e.status), csv: e => statusLabel(e.status) },
+                { key: 'total_debit', label: 'Debit', width: 'w-40', align: 'right', render: e => formatNumber(e.total_debit, 0), sort: e => Number(e.total_debit || 0), csv: e => e.total_debit },
+                { key: 'total_credit', label: 'Kredit', width: 'w-40', align: 'right', render: e => formatNumber(e.total_credit, 0), sort: e => Number(e.total_credit || 0), csv: e => e.total_credit },
+            ]}
+            rowActions={e => {
+                const items: AccAction[] = [{ label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/accounting/journal-entries/${e.id}` }]
+                if (e.status === 'draft') items.push({ label: 'Posting', icon: <Send className="h-4 w-4" />, disabled: postEntry.isPending, onClick: () => postEntry.mutate(e.id) })
+                return items
+            }}
+        />
     )
 }

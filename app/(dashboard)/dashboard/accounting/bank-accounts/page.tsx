@@ -1,5 +1,6 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { formatCurrency } from '@/lib/utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -21,17 +22,10 @@ function BankAccountsContent() {
     const { data: accounts, isLoading } = useBankAccounts()
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Rekening Bank</h1>
-                    <p className="text-muted-foreground">Kelola rekening bank usaha Anda</p>
-                </div>
-                <Button>
+        <AccListFrame title="Rekening Bank" toolbarExtra={<><Button>
                     <Plus className="mr-2 h-4 w-4" />
                     Tambah Rekening Bank
-                </Button>
-            </div>
+                </Button></>}>
 
             <div className="grid gap-4 md:grid-cols-3">
                 <Card>
@@ -120,6 +114,6 @@ function BankAccountsContent() {
                     )}
                 </CardContent>
             </Card>
-        </div>
+        </AccListFrame>
     )
 }

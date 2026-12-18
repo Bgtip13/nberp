@@ -1,18 +1,12 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { useState } from 'react'
-import { Plus, Calculator, FileText, CheckCircle, Clock, Search, Download } from 'lucide-react'
+import { Plus, Calculator, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { usePayrollPeriods, useProcessPayroll, usePayslips } from '@/lib/queries/hr'
 import { PermissionGuard } from '@/components/permission-guard'
 import { formatCurrency } from '@/lib/utils'
@@ -41,18 +35,9 @@ export default function PayrollPage() {
 
     return (
         <PermissionGuard permission="hr.payroll.view">
-            <div className="flex-1 space-y-4 p-8 pt-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-3xl font-bold tracking-tight">Proses Penggajian</h2>
-                        <p className="text-muted-foreground">
-                            Kelola periode gaji bulanan dan buat slip gaji.
-                        </p>
-                    </div>
-                    <Button onClick={() => setIsDialogOpen(true)}>
+            <AccListFrame title="Proses Penggajian" toolbarExtra={<><Button onClick={() => setIsDialogOpen(true)}>
                         <Plus className="mr-2 h-4 w-4" /> Buat Periode
-                    </Button>
-                </div>
+                    </Button></>}>
 
                 <div className="grid gap-6 md:grid-cols-3">
                     <div className="md:col-span-1 space-y-4">
@@ -101,7 +86,7 @@ export default function PayrollPage() {
 
                     <div className="md:col-span-2 space-y-4">
                         <h3 className="font-semibold text-lg">
-                            {selectedPeriodId ? `Payslips for ${periods?.find(p => p.id === selectedPeriodId)?.period_name}` : 'Pilih periode untuk melihat slip gaji'}
+                            {selectedPeriodId ? `Slip Gaji ${periods?.find(p => p.id === selectedPeriodId)?.period_name ?? ''}` : 'Pilih periode untuk melihat slip gaji'}
                         </h3>
                         {selectedPeriodId ? (
                             <Card>
@@ -114,12 +99,11 @@ export default function PayrollPage() {
                                                 <TableHead className="text-right">Tunjangan</TableHead>
                                                 <TableHead className="text-right">Potongan</TableHead>
                                                 <TableHead className="text-right font-bold">Gaji Bersih</TableHead>
-                                                <TableHead className="text-right">Aksi</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
                                             {payslipsLoading ? (
-                                                <TableRow><TableCell colSpan={6}><Skeleton className="h-20 w-full" /></TableCell></TableRow>
+                                                <TableRow><TableCell colSpan={5}><Skeleton className="h-20 w-full" /></TableCell></TableRow>
                                             ) : (
                                                 payslips?.map((slip) => (
                                                     <TableRow key={slip.id}>
@@ -135,18 +119,21 @@ export default function PayrollPage() {
                                                             -{formatCurrency(Number(slip.total_deductions))}
                                                         </TableCell>
                                                         <TableCell className="text-right font-bold">{formatCurrency(Number(slip.net_salary))}</TableCell>
-                                                        <TableCell className="text-right">
-                                                            <Button variant="outline" size="sm">
-                                                                <FileText className="mr-2 h-4 w-4" />
-                                                                Lihat
-                                                            </Button>
-                                                        </TableCell>
                                                     </TableRow>
                                                 ))
                                             )}
+                                            {!!payslips?.length && (
+                                                <TableRow className="bg-slate-50 font-semibold hover:bg-slate-50">
+                                                    <TableCell>Total ({payslips.length} karyawan)</TableCell>
+                                                    <TableCell className="text-right">{formatCurrency(payslips.reduce((t, x) => t + Number(x.basic_salary), 0))}</TableCell>
+                                                    <TableCell className="text-right text-green-600">+{formatCurrency(payslips.reduce((t, x) => t + Number(x.allowances) + Number(x.commission) + Number(x.overtime), 0))}</TableCell>
+                                                    <TableCell className="text-right text-destructive">-{formatCurrency(payslips.reduce((t, x) => t + Number(x.total_deductions), 0))}</TableCell>
+                                                    <TableCell className="text-right">{formatCurrency(payslips.reduce((t, x) => t + Number(x.net_salary), 0))}</TableCell>
+                                                </TableRow>
+                                            )}
                                             {payslips?.length === 0 && !payslipsLoading && (
                                                 <TableRow>
-                                                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                                                         Belum ada slip gaji untuk periode ini. Klik 'Proses Sekarang' di atas.
                                                     </TableCell>
                                                 </TableRow>
@@ -168,7 +155,7 @@ export default function PayrollPage() {
                     open={isDialogOpen}
                     onOpenChange={setIsDialogOpen}
                 />
-            </div>
+            </AccListFrame>
         </PermissionGuard>
     )
 }

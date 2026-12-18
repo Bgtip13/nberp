@@ -1,5 +1,8 @@
 'use client'
 
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { MoreVertical } from 'lucide-react'
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { formatCurrency } from '@/lib/utils'
 import { useState } from 'react'
 import { useExpenseVariances, useVarianceDashboard, useResolveVariance, useEscalateVariance } from '@/lib/queries/fleet-workflow'
@@ -7,26 +10,12 @@ import { PermissionGuard } from '@/components/permission-guard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from '@/components/ui/dialog'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AlertTriangle, TrendingUp, TrendingDown, Fuel, DollarSign, CheckCircle, AlertCircle } from 'lucide-react'
+import { AlertTriangle, TrendingUp, Fuel, DollarSign, CheckCircle, AlertCircle } from 'lucide-react'
 import { format } from 'date-fns'
 import { createClient } from '@/lib/supabase/client'
 import { id as idLocale } from 'date-fns/locale'
@@ -116,11 +105,7 @@ function VarianceDashboardContent() {
     }
 
     return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold tracking-tight">Dasbor Selisih Armada</h1>
-                <p className="text-muted-foreground">Pantau dan kelola selisih biaya pada operasional armada</p>
-            </div>
+        <AccListFrame title="Dasbor Selisih Armada">
 
             {/* Summary Cards */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -275,28 +260,20 @@ function VarianceDashboardContent() {
                                                             </Badge>
                                                         </TableCell>
                                                         <TableCell className="text-right">
-                                                            <div className="flex items-center justify-end gap-2">
+                                                            <div className="flex items-center justify-end"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Aksi" className="rounded p-1.5 text-slate-500 hover:bg-slate-200"><MoreVertical className="h-4 w-4" /></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-48">
                                                                 {variance.status === 'OPEN' && (
                                                                     <>
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            size="sm"
-                                                                            onClick={() => setSelectedVariance(variance)}
-                                                                        >
+                                                                        <DropdownMenuItem onClick={() => setSelectedVariance(variance)}>
                                                                             <CheckCircle className="h-4 w-4 mr-1" />
                                                                             Selesaikan
-                                                                        </Button>
-                                                                        <Button
-                                                                            variant="destructive"
-                                                                            size="sm"
-                                                                            onClick={() => handleEscalate(variance.id)}
-                                                                        >
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem onClick={() => handleEscalate(variance.id)} className="text-red-600 focus:text-red-600">
                                                                             <AlertTriangle className="h-4 w-4 mr-1" />
                                                                             Eskalasi
-                                                                        </Button>
+                                                                        </DropdownMenuItem>
                                                                     </>
                                                                 )}
-                                                            </div>
+                                                            </DropdownMenuContent></DropdownMenu></div>
                                                         </TableCell>
                                                     </TableRow>
                                                 ))
@@ -345,6 +322,6 @@ function VarianceDashboardContent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+        </AccListFrame>
     )
 }

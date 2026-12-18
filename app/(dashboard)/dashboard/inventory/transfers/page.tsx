@@ -1,37 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { AccurateList, StatusBy, dateFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
+import { statusLabel } from '@/lib/status-labels'
+import { useState } from 'react'
 import { useLocation } from '@/components/providers/location-provider'
 import { useStockTransfers, useUpdateTransferStatus, useDeleteTransfer } from '@/lib/queries/stock-transfers'
 import { PermissionGuard } from '@/components/permission-guard'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Plus, ArrowRight, Check, X, Trash2, Eye, Send, CheckCircle } from 'lucide-react'
-import Link from 'next/link'
+import { Check, X, Trash2, Eye, Send, CheckCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
-import { ListSortControls } from '@/components/list-sort-controls'
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 export default function StockTransfersPage() {
     return (
@@ -45,8 +24,6 @@ function StockTransfersContent() {
     const { currentLocationId } = useLocation()
     const { data: allTransfersData, isLoading } = useStockTransfers()
     const updateStatus = useUpdateTransferStatus()
-    const [sortBy, setSortBy] = useState('transfer_date')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
 
     // Filter transfers based on location selection
     // Show transfer if it corresponds to FROM or TO the selected location
@@ -115,27 +92,6 @@ function StockTransfersContent() {
         }
     }
 
-    const sortTransfers = useMemo(() => {
-        const sorters: Record<string, (row: any) => string | number> = {
-            transfer_date: (row) => new Date(row.transfer_date || row.created_at).getTime(),
-            transfer_number: (row) => String(row.transfer_number || ''),
-            status: (row) => String(row.status || ''),
-            items: (row) => Number(row.items_count || row.transfer_items?.length || 0),
-        }
-        const getValue = sorters[sortBy] || sorters.transfer_date
-        return (list?: any[]) => {
-            const data = list ? [...list] : []
-            data.sort((a, b) => {
-                const av = getValue(a)
-                const bv = getValue(b)
-                if (av < bv) return sortOrder === 'asc' ? -1 : 1
-                if (av > bv) return sortOrder === 'asc' ? 1 : -1
-                return 0
-            })
-            return data
-        }
-    }, [sortBy, sortOrder])
-
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center h-64 space-y-4">
@@ -145,188 +101,49 @@ function StockTransfersContent() {
         )
     }
 
-    const draftTransfers = sortTransfers(allTransfers?.filter(t => t.status === 'DRAFT'))
-    const pendingTransfers = sortTransfers(allTransfers?.filter(t => t.status === 'PENDING_APPROVAL'))
-    const inProgressTransfers = sortTransfers(allTransfers?.filter(t => ['APPROVED', 'IN_TRANSIT'].includes(t.status)))
-    const completedTransfers = sortTransfers(allTransfers?.filter(t => t.status === 'COMPLETED'))
-    const sortedAllTransfers = sortTransfers(allTransfers)
+    type Row = NonNullable<typeof allTransfers>[number]
+    const rows = allTransfers || []
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-900">Pemindahan Barang</h1>
-                    <p className="text-slate-500">
-                        {currentLocationId
-                            ? 'Menampilkan pemindahan untuk lokasi yang dipilih'
-                            : 'Kelola perpindahan barang antarlokasi (semua lokasi)'}
-                    </p>
-                </div>
-                <Link href="/dashboard/inventory/transfers/new">
-                    <Button className="w-full md:w-auto">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Pemindahan Baru
-                    </Button>
-                </Link>
-            </div>
+        <>
+            <AccurateList<Row>
+                title="Pemindahan Barang"
+                rows={rows}
+                newHref="/dashboard/inventory/transfers/new"
+                newLabel="Pemindahan baru"
+                queryKeys={[['stock-transfers']]}
+                exportName="Pemindahan_Barang"
+                emptyText="Tidak ada pemindahan"
+                rowHref={t => `/dashboard/inventory/transfers/${t.id}`}
+                search={t => `${t.transfer_number} ${t.from_location?.name || ''} ${t.to_location?.name || ''}`}
+                defaultSort={{ key: 'transfer_date', order: 'desc' }}
+                filters={[
+                    dateFilter<Row>('Tanggal', t => t.transfer_date),
+                    fieldFilter<Row>('status', 'Status', ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'IN_TRANSIT', 'COMPLETED', 'CANCELLED'], t => t.status),
+                ]}
+                columns={[
+                    { key: 'number', label: 'Nomor #', width: 'w-44', render: t => t.transfer_number, sort: t => t.transfer_number || '' },
+                    { key: 'transfer_date', label: 'Tanggal', width: 'w-32', render: t => formatDate(t.transfer_date, 'dd MMM yyyy'), sort: t => new Date(t.transfer_date || t.created_at).getTime(), csv: t => formatDate(t.transfer_date, 'dd MMM yyyy') },
+                    { key: 'from', label: 'Dari', render: t => t.from_location?.name || 'Tidak diketahui', sort: t => t.from_location?.name || '' },
+                    { key: 'to', label: 'Ke', render: t => t.to_location?.name || 'Tidak diketahui', sort: t => t.to_location?.name || '' },
+                    { key: 'items', label: 'Barang', width: 'w-28', align: 'right', render: t => t.stock_transfer_items?.length || 0, sort: t => t.stock_transfer_items?.length || 0, csv: t => t.stock_transfer_items?.length || 0 },
+                    { key: 'status', label: 'Status', width: 'w-48', render: t => <StatusBy status={t.status} />, sort: t => statusLabel(t.status), csv: t => statusLabel(t.status) },
+                ]}
+                rowActions={t => {
+                    const items: AccAction[] = [{ label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/inventory/transfers/${t.id}` }]
+                    if (t.status === 'DRAFT') {
+                        items.push({ label: 'Kirim untuk persetujuan', icon: <Send className="h-4 w-4" />, onClick: () => handleStatusChange(t.id, 'PENDING_APPROVAL') })
+                        items.push({ label: 'Hapus', icon: <Trash2 className="h-4 w-4" />, danger: true, onClick: () => handleDelete(t.id, t.transfer_number) })
+                    }
+                    if (t.status === 'PENDING_APPROVAL') {
+                        items.push({ label: 'Setujui', icon: <Check className="h-4 w-4" />, onClick: () => handleStatusChange(t.id, 'APPROVED') })
+                        items.push({ label: 'Batalkan', icon: <X className="h-4 w-4" />, danger: true, onClick: () => handleStatusChange(t.id, 'CANCELLED') })
+                    }
+                    if (t.status === 'APPROVED') items.push({ label: 'Tandai selesai', icon: <CheckCircle className="h-4 w-4" />, onClick: () => handleStatusChange(t.id, 'COMPLETED') })
+                    return items
+                }}
+            />
 
-            <Tabs defaultValue="all" className="space-y-4">
-                <div className="flex justify-end">
-                    <ListSortControls
-                        sortBy={sortBy}
-                        sortOrder={sortOrder}
-                        onSortByChange={setSortBy}
-                        onSortOrderChange={setSortOrder}
-                        options={[
-                            { value: 'transfer_date', label: 'Tanggal Dibuat' },
-                            { value: 'transfer_number', label: 'No. Pemindahan' },
-                            { value: 'items', label: 'Barang' },
-                            { value: 'status', label: 'Status' },
-                        ]}
-                    />
-                </div>
-                <div className="flex justify-between items-center bg-white p-1 rounded-lg border">
-                    <TabsList className="bg-transparent">
-                        <TabsTrigger value="all" className="data-[state=active]:bg-slate-100">Semua ({allTransfers?.length || 0})</TabsTrigger>
-                        <TabsTrigger value="draft" className="data-[state=active]:bg-slate-100">Draf ({draftTransfers?.length || 0})</TabsTrigger>
-                        <TabsTrigger value="pending" className="data-[state=active]:bg-slate-100">Menunggu ({pendingTransfers?.length || 0})</TabsTrigger>
-                        <TabsTrigger value="in-progress" className="data-[state=active]:bg-slate-100">Sedang Berjalan ({inProgressTransfers?.length || 0})</TabsTrigger>
-                        <TabsTrigger value="completed" className="data-[state=active]:bg-slate-100">Selesai ({completedTransfers?.length || 0})</TabsTrigger>
-                    </TabsList>
-                </div>
-
-                {['all', 'draft', 'pending', 'in-progress', 'completed'].map(tab => {
-                    const transfers =
-                        tab === 'all' ? sortedAllTransfers :
-                            tab === 'draft' ? draftTransfers :
-                                tab === 'pending' ? pendingTransfers :
-                                    tab === 'in-progress' ? inProgressTransfers :
-                                        completedTransfers
-
-                    return (
-                        <TabsContent key={tab} value={tab} className="mt-0">
-                            <Card>
-                                <CardContent className="p-0">
-                                    <div className="overflow-x-auto">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>No. Pemindahan</TableHead>
-                                                    <TableHead>Dari</TableHead>
-                                                    <TableHead></TableHead>
-                                                    <TableHead>Ke</TableHead>
-                                                    <TableHead>Tanggal</TableHead>
-                                                    <TableHead>Barang</TableHead>
-                                                    <TableHead>Status</TableHead>
-                                                    <TableHead className="text-right">Aksi</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {transfers?.length === 0 ? (
-                                                    <TableRow>
-                                                        <TableCell colSpan={8} className="text-center h-24 text-muted-foreground">
-                                                            <p className="font-medium">Tidak ada pemindahan pada kategori ini</p>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ) : (
-                                                    transfers?.map((transfer) => (
-                                                        <TableRow key={transfer.id} className="hover:bg-slate-50/50 transition-colors">
-                                                            <TableCell className="font-bold text-slate-900">
-                                                                {transfer.transfer_number}
-                                                            </TableCell>
-                                                            <TableCell className="font-medium">{transfer.from_location?.name || 'Tidak diketahui'}</TableCell>
-                                                            <TableCell className="text-slate-400">
-                                                                <ArrowRight className="h-4 w-4" />
-                                                            </TableCell>
-                                                            <TableCell className="font-medium">{transfer.to_location?.name || 'Tidak diketahui'}</TableCell>
-                                                            <TableCell className="text-slate-600">
-                                                                {formatDate(transfer.transfer_date, 'dd MMM yyyy')}
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <Badge variant="outline" className="font-normal">
-                                                                    {transfer.stock_transfer_items?.length || 0} Produk
-                                                                </Badge>
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <Badge variant={getStatusColor(transfer.status)} className="rounded-full px-2">
-                                                                    {transfer.status.replace('_', ' ')}
-                                                                </Badge>
-                                                            </TableCell>
-                                                            <TableCell className="text-right">
-                                                                <div className="flex items-center justify-end gap-2">
-                                                                    <Button asChild variant="outline" size="sm">
-                                                                        <Link href={`/dashboard/inventory/transfers/${transfer.id}`}>
-                                                                            <Eye className="mr-2 h-4 w-4" />
-                                                                            Lihat
-                                                                        </Link>
-                                                                    </Button>
-
-                                                                    {transfer.status === 'DRAFT' && (
-                                                                        <>
-                                                                            <Button
-                                                                                variant="outline"
-                                                                                size="sm"
-                                                                                onClick={() => handleStatusChange(transfer.id, 'PENDING_APPROVAL')}
-                                                                            >
-                                                                                <Send className="mr-2 h-4 w-4" />
-                                                                                Kirim
-                                                                            </Button>
-                                                                            <Button
-                                                                                variant="destructive"
-                                                                                size="sm"
-                                                                                onClick={() => handleDelete(transfer.id, transfer.transfer_number)}
-                                                                            >
-                                                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                                                Hapus
-                                                                            </Button>
-                                                                        </>
-                                                                    )}
-
-                                                                    {transfer.status === 'PENDING_APPROVAL' && (
-                                                                        <>
-                                                                            <Button
-                                                                                variant="outline"
-                                                                                size="sm"
-                                                                                onClick={() => handleStatusChange(transfer.id, 'APPROVED')}
-                                                                            >
-                                                                                <Check className="mr-2 h-4 w-4" />
-                                                                                Setujui
-                                                                            </Button>
-                                                                            <Button
-                                                                                variant="destructive"
-                                                                                size="sm"
-                                                                                onClick={() => handleStatusChange(transfer.id, 'CANCELLED')}
-                                                                            >
-                                                                                <X className="mr-2 h-4 w-4" />
-                                                                                Batal
-                                                                            </Button>
-                                                                        </>
-                                                                    )}
-
-                                                                    {transfer.status === 'APPROVED' && (
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            size="sm"
-                                                                            onClick={() => handleStatusChange(transfer.id, 'COMPLETED')}
-                                                                        >
-                                                                            <CheckCircle className="mr-2 h-4 w-4" />
-                                                                            Selesai
-                                                                        </Button>
-                                                                    )}
-                                                                </div>
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    ))
-                                                )}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                    )
-                })}
-            </Tabs>
 
             <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
                 <AlertDialogContent>
@@ -347,6 +164,6 @@ function StockTransfersContent() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+                </>
     )
 }

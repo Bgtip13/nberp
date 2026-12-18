@@ -1,25 +1,14 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { useMemo, useState } from 'react'
 import { usePOSSales } from '@/lib/queries/pos-sales'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Receipt as ReceiptComponent } from '@/components/pos/receipt'
 import { ArrowLeft, Receipt, Search, Calendar } from 'lucide-react'
 import Link from 'next/link'
@@ -95,19 +84,12 @@ function SalesHistoryContent() {
         .reduce((sum, s) => sum + s.total_amount, 0) || 0
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Riwayat Penjualan</h1>
-                    <p className="text-muted-foreground">Tinjau penjualan dan struk POS</p>
-                </div>
-                <Link href="/dashboard/pos">
+        <AccListFrame title="Riwayat Penjualan" toolbarExtra={<><Link href="/dashboard/pos">
                     <Button variant="outline">
                         <ArrowLeft className="mr-2 h-4 w-4" />
                         Kembali ke Kasir
                     </Button>
-                </Link>
-            </div>
+                </Link></>}>
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -310,6 +292,6 @@ function SalesHistoryContent() {
                     )}
                 </DialogContent>
             </Dialog>
-        </div>
+        </AccListFrame>
     )
 }

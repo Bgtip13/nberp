@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Trash2, Printer, Download, Pencil, FileText } from 'lucide-react'
@@ -26,9 +27,11 @@ import { getCompanyInfo } from '@/lib/company-info'
 
 export default function SalesQuotationDetailsPage() {
     return (
+        <AccDocFrame listHref="/dashboard/sales/quotations" title="Rincian">
         <PermissionGuard permission="sales.quotations.read">
             <SalesQuotationDetailsContent />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }
 

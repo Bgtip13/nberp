@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame, RelatedLinks } from '@/components/erp/accurate-ui'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft, Printer, Download, CheckCircle } from 'lucide-react'
@@ -23,9 +24,11 @@ import { statusLabel } from '@/lib/status-labels'
 
 export default function SalesInvoiceDetailsPage() {
     return (
+        <AccDocFrame listHref="/dashboard/sales/invoices" title="Rincian">
         <PermissionGuard permission="sales.invoices.read">
             <SalesInvoiceDetailsContent />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }
 
@@ -86,6 +89,9 @@ function SalesInvoiceDetailsContent() {
         window.open(url, '_blank', 'noopener,noreferrer')
     }
 
+    const orderNumber = (invoice as any).sales_orders?.order_number as string | undefined
+    const deliveryNoteId = (invoice as any).delivery_note_id as string | undefined
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -114,7 +120,7 @@ function SalesInvoiceDetailsContent() {
                     <Button
                         variant="outline"
                         size="sm"
-                        disabled={invoice.status === 'posted' || updateStatus.isPending}
+                        disabled={invoice.status !== 'draft' || updateStatus.isPending}
                         onClick={() => updateStatus.mutate({ id: invoice.id, status: 'posted' })}
                     >
                         <CheckCircle className="mr-2 h-4 w-4" />
@@ -177,6 +183,17 @@ function SalesInvoiceDetailsContent() {
                             <div className="font-medium">{invoice.customers?.customer_code || '—'}</div>
                         </CardContent>
                     </Card>
+
+                    <RelatedLinks
+                        items={[
+                            { label: 'Profil & buku besar pelanggan', hint: invoice.customers?.name, href: `/dashboard/sales/customers/${invoice.customer_id}`, hidden: !invoice.customer_id },
+                            { label: 'Pesanan penjualan', hint: orderNumber, href: `/dashboard/sales/orders/${invoice.sales_order_id}`, hidden: !invoice.sales_order_id },
+                            { label: 'Surat jalan (DO)', href: deliveryNoteId ? `/dashboard/sales/deliveries/${deliveryNoteId}` : `/dashboard/sales/deliveries?q=${encodeURIComponent(orderNumber || '')}`, hidden: !deliveryNoteId && !orderNumber },
+                            { label: 'Piutang di akuntansi', hint: invoice.invoice_number, href: `/dashboard/accounting/customer-invoices?q=${encodeURIComponent(invoice.invoice_number)}`, hidden: invoice.status === 'draft' },
+                            { label: 'Catat penerimaan pembayaran', href: `/dashboard/accounting/receipt-vouchers?new=1&customer=${invoice.customer_id}`, hidden: invoice.status === 'draft' || invoice.status === 'void' || !invoice.customer_id },
+                            { label: 'Buat retur penjualan', href: `/dashboard/sales/returns/new?invoice=${invoice.id}`, hidden: invoice.status === 'draft' || invoice.status === 'void' },
+                        ]}
+                    />
 
                     <Card>
                         <CardHeader>

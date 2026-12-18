@@ -1,5 +1,6 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,14 +32,7 @@ function Content() {
     const rows = (data as any[]).filter(r => (r.code + ' ' + r.name).toLowerCase().includes(q.toLowerCase()))
 
     return (
-        <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="text-xl font-bold">Kategori Barang</h1>
-                    <p className="text-sm text-muted-foreground">Data master yang muncul sebagai pilihan pada form barang & jasa.</p>
-                </div>
-                {canEdit && <Button onClick={() => { setEdit(null); setOpen(true) }}><Plus className="mr-2 h-4 w-4" />Tambah</Button>}
-            </div>
+        <AccListFrame title="Kategori Barang" toolbarExtra={<>{canEdit && <Button onClick={() => { setEdit(null); setOpen(true) }}><Plus className="mr-2 h-4 w-4" />Tambah</Button>}</>}>
             <Input placeholder="Cari kode / nama..." value={q} onChange={e => setQ(e.target.value)} className="max-w-xs" />
             <Card><CardContent className="p-0">
                 {error ? <div className="p-4 text-sm text-red-600">Gagal memuat: {(error as Error).message}</div> : (
@@ -66,6 +60,6 @@ function Content() {
                 </Table>)}
             </CardContent></Card>
             <CategoryDialog open={open} onOpenChange={setOpen} initial={edit} />
-        </div>
+        </AccListFrame>
     )
 }

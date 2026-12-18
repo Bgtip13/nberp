@@ -1,5 +1,6 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { formatCurrency } from '@/lib/utils'
 import { useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -52,13 +53,7 @@ function ChartOfAccountsContent() {
     }, {} as Record<string, typeof accounts>)
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Akun Perkiraan</h1>
-                    <p className="text-muted-foreground">Kelola akun buku besar Anda</p>
-                </div>
-                <div className="flex gap-2">
+        <AccListFrame title="Akun Perkiraan" toolbarExtra={<><div className="flex gap-2">
                     <Button
                         variant="outline"
                         onClick={() => recalcBalances.mutate()}
@@ -76,8 +71,7 @@ function ChartOfAccountsContent() {
                             Tambah Akun
                         </Link>
                     </Button>
-                </div>
-            </div>
+                </div></>}>
 
             <Card>
                 <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 pb-4">
@@ -148,6 +142,6 @@ function ChartOfAccountsContent() {
                     )}
                 </CardContent>
             </Card>
-        </div>
+        </AccListFrame>
     )
 }

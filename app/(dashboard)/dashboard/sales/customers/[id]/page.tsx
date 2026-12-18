@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame, RelatedLinks } from '@/components/erp/accurate-ui'
 import { useParams, useRouter } from 'next/navigation'
 import { useCustomer, useCustomerTransactions } from '@/lib/queries/customers'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,7 @@ export default function CustomerLedgerPage() {
     }
 
     return (
+        <AccDocFrame listHref="/dashboard/sales/customers" title="Rincian">
         <PermissionGuard permission="sales.customers.read">
             <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto">
                 {/* Header Actions */}
@@ -82,6 +84,18 @@ export default function CustomerLedgerPage() {
                 {/* Profile Section */}
                 <CustomerProfileCard customer={customer} />
 
+                <RelatedLinks
+                    title="Transaksi Pelanggan"
+                    items={[
+                        { label: 'Pesanan penjualan', href: `/dashboard/sales/orders?q=${encodeURIComponent(customer.name)}` },
+                        { label: 'Surat jalan', href: `/dashboard/sales/deliveries?q=${encodeURIComponent(customer.name)}` },
+                        { label: 'Faktur penjualan', href: `/dashboard/sales/invoices?q=${encodeURIComponent(customer.name)}` },
+                        { label: 'Retur penjualan', href: `/dashboard/sales/returns?q=${encodeURIComponent(customer.name)}` },
+                        { label: 'Bukti penerimaan', href: `/dashboard/accounting/receipt-vouchers?q=${encodeURIComponent(customer.name)}` },
+                        { label: 'Catat penerimaan baru', href: `/dashboard/accounting/receipt-vouchers?new=1&customer=${customer.id}` },
+                    ]}
+                />
+
                 {/* Ledger Section */}
                 <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -110,5 +124,6 @@ export default function CustomerLedgerPage() {
                 />
             </div>
         </PermissionGuard>
+        </AccDocFrame>
     )
 }

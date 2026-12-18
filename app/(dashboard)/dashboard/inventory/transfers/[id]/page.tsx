@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { formatCurrency } from '@/lib/utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useStockTransfer } from '@/lib/queries/stock-transfers'
@@ -69,6 +70,7 @@ export default function TransferDetailsPage() {
     }, 0) || 0
 
     return (
+        <AccDocFrame listHref="/dashboard/inventory/transfers" title="Rincian">
         <div className="space-y-6">
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => router.back()}>
@@ -76,7 +78,7 @@ export default function TransferDetailsPage() {
                 </Button>
                 <div>
                     <div className="flex items-center gap-3">
-                        <h2 className="text-3xl font-bold text-slate-900">{transfer.transfer_number}</h2>
+                        <h2 className="text-xl font-semibold text-slate-800">{transfer.transfer_number}</h2>
                         <Badge variant={getStatusColor(transfer.status)} className="rounded-full px-3 py-1">
                             {transfer.status.replace('_', ' ')}
                         </Badge>
@@ -201,5 +203,6 @@ export default function TransferDetailsPage() {
                 </CardContent>
             </Card>
         </div>
+        </AccDocFrame>
     )
 }

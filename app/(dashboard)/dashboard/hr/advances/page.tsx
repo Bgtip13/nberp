@@ -1,155 +1,64 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Wallet, ArrowUpRight, History, CheckCircle2, Clock } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
+import { AccurateList, StatusBy, fieldFilter } from '@/components/erp/accurate-list'
 import { useAdvances } from '@/lib/queries/hr'
 import { PermissionGuard } from '@/components/permission-guard'
-import { formatCurrency } from '@/lib/utils'
-import { format } from 'date-fns'
+import { formatCurrency, formatNumber } from '@/lib/utils'
 import { AdvanceDialog } from '@/components/hr/advances/advance-dialog'
 import { statusLabel } from '@/lib/status-labels'
 
 export default function AdvancesPage() {
-    const { data: advances, isLoading } = useAdvances()
-    const [isDialogOpen, setIsDialogOpen] = useState(false)
-
     return (
         <PermissionGuard permission="hr.advances.create">
-            <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Kasbon & Pinjaman</h1>
-                        <p className="text-muted-foreground">
-                            Kelola pengajuan kasbon karyawan dan pantau pelunasannya.
-                        </p>
-                    </div>
-                    <Button onClick={() => setIsDialogOpen(true)}>
-                        <Plus className="mr-2 h-4 w-4" /> Beri Kasbon/Pinjaman
-                    </Button>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-3">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Kasbon Aktif</CardTitle>
-                            <Wallet className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">
-                                {advances?.filter(a => a.status === 'ACTIVE').length || 0}
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Sisa</CardTitle>
-                            <ArrowUpRight className="h-4 w-4 text-destructive" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-destructive">
-                                {formatCurrency(advances?.reduce((sum, a) => sum + (a.status === 'ACTIVE' ? Number(a.balance) : 0), 0) || 0)}
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Dilunasi Bulan Ini</CardTitle>
-                            <History className="h-4 w-4 text-green-600" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-green-600">
-                                {/* This would need more data from deductions table */}
-                                {formatCurrency(0)}
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                        <CardTitle className="text-base font-medium">Daftar Kasbon</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>No. Kasbon</TableHead>
-                                    <TableHead>Karyawan</TableHead>
-                                    <TableHead>Tipe</TableHead>
-                                    <TableHead className="text-right">Jumlah</TableHead>
-                                    <TableHead className="text-right">Sudah Dilunasi</TableHead>
-                                    <TableHead className="text-right">Saldo</TableHead>
-                                    <TableHead>Cicilan</TableHead>
-                                    <TableHead>Status</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {isLoading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
-                                            Memuat kasbon...
-                                        </TableCell>
-                                    </TableRow>
-                                ) : advances?.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
-                                            Tidak ada kasbon atau pinjaman.
-                                        </TableCell>
-                                    </TableRow>
-                                ) : (
-                                    advances?.map((adv) => (
-                                        <TableRow key={adv.id}>
-                                            <TableCell className="font-medium">{adv.advance_number}</TableCell>
-                                            <TableCell>
-                                                <div className="font-medium">{adv.employee.full_name}</div>
-                                                <div className="text-xs text-muted-foreground">{adv.employee.employee_code}</div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge variant="outline">{adv.advance_type}</Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right font-medium">{formatCurrency(Number(adv.amount))}</TableCell>
-                                            <TableCell className="text-right text-green-600">{formatCurrency(Number(adv.amount_recovered))}</TableCell>
-                                            <TableCell className="text-right font-bold text-destructive">{formatCurrency(Number(adv.balance))}</TableCell>
-                                            <TableCell>
-                                                <div className="text-sm">
-                                                    {adv.installments} bulan
-                                                    <div className="text-xs text-muted-foreground">({formatCurrency(Number(adv.installment_amount))}/bln)</div>
-                                                </div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="flex items-center gap-2">
-                                                    {adv.status === 'COMPLETED' ? (
-                                                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                                    ) : (
-                                                        <Clock className="h-4 w-4 text-yellow-600" />
-                                                    )}
-                                                    <span className="text-sm font-medium">{statusLabel(adv.status)}</span>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
-
-                <AdvanceDialog
-                    open={isDialogOpen}
-                    onOpenChange={setIsDialogOpen}
-                />
-            </div>
+            <AdvancesContent />
         </PermissionGuard>
+    )
+}
+
+function AdvancesContent() {
+    const { data: advances, isLoading } = useAdvances()
+    const [isDialogOpen, setIsDialogOpen] = useState(false)
+    type Row = NonNullable<typeof advances>[number]
+    const rows = advances || []
+    const activeCount = rows.filter(a => a.status === 'ACTIVE').length
+    const totalBalance = rows.reduce((sum, a) => sum + (a.status === 'ACTIVE' ? Number(a.balance) : 0), 0)
+
+    return (
+        <>
+            <AccurateList<Row>
+                title="Kasbon & Pinjaman"
+                rows={rows}
+                loading={isLoading}
+                onNew={() => setIsDialogOpen(true)}
+                newLabel="Beri kasbon/pinjaman"
+                queryKeys={[['advances']]}
+                exportName="Kasbon_Pinjaman"
+                emptyText="Tidak ada kasbon atau pinjaman."
+                search={a => `${a.advance_number} ${a.employee?.full_name || ''} ${a.employee?.employee_code || ''}`}
+                defaultSort={{ key: 'advance_number', order: 'desc' }}
+                toolbarExtra={
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
+                        <span>Kasbon aktif: <b className="text-slate-900">{activeCount}</b></span>
+                        <span>Total sisa: <b className="tabular-nums text-red-600">{formatCurrency(totalBalance)}</b></span>
+                    </div>
+                }
+                filters={[
+                    fieldFilter<Row>('status', 'Status', ['ACTIVE', 'COMPLETED'], a => a.status),
+                    fieldFilter<Row>('type', 'Tipe', Array.from(new Set(rows.map(a => String(a.advance_type)))), a => String(a.advance_type)),
+                ]}
+                columns={[
+                    { key: 'advance_number', label: 'No. Kasbon', width: 'w-44', render: a => a.advance_number, sort: a => a.advance_number || '' },
+                    { key: 'employee', label: 'Karyawan', render: a => a.employee?.full_name, sort: a => (a.employee?.full_name || '').toLowerCase() },
+                    { key: 'type', label: 'Tipe', width: 'w-36', render: a => String(a.advance_type), sort: a => String(a.advance_type) },
+                    { key: 'amount', label: 'Jumlah', width: 'w-40', align: 'right', render: a => formatNumber(Number(a.amount), 0), sort: a => Number(a.amount), csv: a => a.amount },
+                    { key: 'recovered', label: 'Sudah Dilunasi', width: 'w-40', align: 'right', optional: true, render: a => formatNumber(Number(a.amount_recovered), 0), sort: a => Number(a.amount_recovered), csv: a => a.amount_recovered },
+                    { key: 'balance', label: 'Saldo', width: 'w-40', align: 'right', render: a => <span className={Number(a.balance) > 0 ? 'font-semibold text-red-600' : undefined}>{formatNumber(Number(a.balance), 0)}</span>, sort: a => Number(a.balance), csv: a => a.balance },
+                    { key: 'installments', label: 'Cicilan', width: 'w-48', optional: true, render: a => `${a.installments} bulan (${formatNumber(Number(a.installment_amount), 0)}/bln)`, sort: a => Number(a.installments || 0), csv: a => a.installments },
+                    { key: 'status', label: 'Status', width: 'w-36', render: a => <StatusBy status={a.status} />, sort: a => statusLabel(a.status), csv: a => statusLabel(a.status) },
+                ]}
+            />
+            <AdvanceDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} />
+        </>
     )
 }

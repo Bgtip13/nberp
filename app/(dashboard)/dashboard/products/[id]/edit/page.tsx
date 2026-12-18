@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { useRouter, useParams } from 'next/navigation'
 import { useForm, Controller } from 'react-hook-form'
 import { useCategories, useUOMs, useProduct, useUpdateProduct } from '@/lib/queries/products'
@@ -84,6 +85,7 @@ export default function EditProductPage() {
     }
 
     return (
+        <AccDocFrame listHref="/dashboard/products" title="Ubah Data">
         <div className="max-w-4xl mx-auto space-y-6">
             <div className="flex items-center gap-4">
                 <Link href="/dashboard/products">
@@ -92,7 +94,7 @@ export default function EditProductPage() {
                     </Button>
                 </Link>
                 <div>
-                    <h2 className="text-3xl font-bold text-slate-900">Ubah Produk</h2>
+                    <h2 className="text-xl font-semibold text-slate-800">Ubah Produk</h2>
                     <p className="text-slate-500">Perbarui rincian untuk "{product?.name}".</p>
                 </div>
             </div>
@@ -302,5 +304,6 @@ export default function EditProductPage() {
                 </div>
             </form>
         </div>
+        </AccDocFrame>
     )
 }

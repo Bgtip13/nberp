@@ -1,26 +1,11 @@
 'use client'
 
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { MoreVertical } from 'lucide-react'
 import { Pencil, Trash2, Award, Truck } from 'lucide-react'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { useEmployees, useUpdateEmployee } from '@/lib/queries/hr'
 import { PermissionGuard } from '@/components/permission-guard'
 import { toast } from 'sonner'
@@ -147,28 +132,20 @@ export function EmployeesTable({ searchQuery }: EmployeesTableProps) {
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <div className="flex items-center justify-end gap-2">
+                                    <div className="flex items-center justify-end"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Aksi" className="rounded p-1.5 text-slate-500 hover:bg-slate-200"><MoreVertical className="h-4 w-4" /></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-48">
                                         <PermissionGuard permission="hr:employees:update">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setEditingEmployee(employee)}
-                                            >
+                                            <DropdownMenuItem onClick={() => setEditingEmployee(employee)}>
                                                 <Pencil className="mr-2 h-4 w-4" />
                                                 Ubah
-                                            </Button>
+                                            </DropdownMenuItem>
                                         </PermissionGuard>
                                         <PermissionGuard permission="hr:employees:delete">
-                                            <Button
-                                                variant="destructive"
-                                                size="sm"
-                                                onClick={() => setDeactivatingEmployee(employee)}
-                                            >
+                                            <DropdownMenuItem onClick={() => setDeactivatingEmployee(employee)} className="text-red-600 focus:text-red-600">
                                                 <Trash2 className="mr-2 h-4 w-4" />
                                                 Nonaktifkan
-                                            </Button>
+                                            </DropdownMenuItem>
                                         </PermissionGuard>
-                                    </div>
+                                    </DropdownMenuContent></DropdownMenu></div>
                                 </TableCell>
                             </TableRow>
                         ))

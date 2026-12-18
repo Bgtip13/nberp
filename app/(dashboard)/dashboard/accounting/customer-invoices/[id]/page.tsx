@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Download, Printer } from 'lucide-react'
@@ -184,6 +185,7 @@ export default function CustomerInvoiceDetailPage() {
     }
 
     return (
+        <AccDocFrame listHref="/dashboard/accounting/customer-invoices" title="Rincian">
         <div className="space-y-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
@@ -279,5 +281,6 @@ export default function CustomerInvoiceDetailPage() {
                 </CardContent>
             </Card>
         </div>
+        </AccDocFrame>
     )
 }

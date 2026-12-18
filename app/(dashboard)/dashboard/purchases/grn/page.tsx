@@ -1,27 +1,14 @@
 'use client'
 
-import { formatCurrency } from '@/lib/utils'
-import { useMemo, useState } from 'react'
+import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter } from '@/components/erp/accurate-list'
+import { formatNumber } from '@/lib/utils'
 import { useGoodsReceipts } from '@/lib/queries/goods-receipts'
 import { createClient } from '@/lib/supabase/client'
 import { createGoodsReceiptPDF } from '@/lib/utils/export'
 import { PermissionGuard } from '@/components/permission-guard'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Plus, Download, Printer } from 'lucide-react'
-import Link from 'next/link'
+import { Download, Eye, Printer } from 'lucide-react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
-import { ListSortControls } from '@/components/list-sort-controls'
 import { getCompanyInfo } from '@/lib/company-info'
 import { id as idLocale } from 'date-fns/locale'
 import { statusLabel } from '@/lib/status-labels'
@@ -37,23 +24,6 @@ export default function GoodsReceiptsPage() {
 function GoodsReceiptsContent() {
     const { data: grns, isLoading } = useGoodsReceipts()
     const supabase = createClient()
-    const [sortBy, setSortBy] = useState('receipt_date')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
-
-    const getStatusBadge = (status: string) => {
-        switch (status) {
-            case 'DRAFT':
-                return <Badge variant="secondary">Draf</Badge>
-            case 'PENDING':
-                return <Badge className="bg-yellow-500 hover:bg-yellow-600">Menunggu</Badge>
-            case 'RECEIVED':
-                return <Badge className="bg-green-500 hover:bg-green-600">Diterima</Badge>
-            case 'CANCELLED':
-                return <Badge variant="destructive">Dibatalkan</Badge>
-            default:
-                return <Badge variant="outline">{statusLabel(status)}</Badge>
-        }
-    }
 
     const formatDate = (date: string | null) => {
         if (!date) return '-'
@@ -146,126 +116,46 @@ function GoodsReceiptsContent() {
         window.open(url, '_blank', 'noopener,noreferrer')
     }
 
-    const sortedGrns = useMemo(() => {
-        const data = grns ? [...grns] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            receipt_date: (row) => new Date(row.receipt_date || row.created_at).getTime(),
-            grn_number: (row) => String(row.grn_number || ''),
-            po_number: (row) => String(row.purchase_orders?.po_number || ''),
-            vendor: (row) => String(row.vendors?.name || ''),
-            total_amount: (row) => Number(row.total_amount || 0),
-            status: (row) => String(row.status || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.receipt_date
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [grns, sortBy, sortOrder])
-
     if (isLoading) {
         return <div className="flex items-center justify-center h-64">Memuat...</div>
     }
 
-    return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Penerimaan Barang</h1>
-                    <p className="text-muted-foreground">Lacak persediaan yang diterima</p>
-                </div>
-                <Link href="/dashboard/purchases/grn/new">
-                    <Button>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Penerimaan Baru
-                    </Button>
-                </Link>
-            </div>
+    type Row = NonNullable<typeof grns>[number]
+    const rows = grns || []
 
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">Penerimaan Terbaru</CardTitle>
-                    <ListSortControls
-                        sortBy={sortBy}
-                        sortOrder={sortOrder}
-                        onSortByChange={setSortBy}
-                        onSortOrderChange={setSortOrder}
-                        options={[
-                            { value: 'receipt_date', label: 'Tanggal Dibuat' },
-                            { value: 'grn_number', label: 'No. Penerimaan' },
-                            { value: 'po_number', label: 'No. PO' },
-                            { value: 'vendor', label: 'Pemasok' },
-                            { value: 'total_amount', label: 'Jumlah' },
-                            { value: 'status', label: 'Status' },
-                        ]}
-                    />
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>No. Penerimaan</TableHead>
-                                <TableHead>No. PO</TableHead>
-                                <TableHead>Pemasok</TableHead>
-                                <TableHead>Tanggal</TableHead>
-                                <TableHead>Lokasi</TableHead>
-                                <TableHead className="text-right">Jumlah</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Aksi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {sortedGrns?.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                                        Tidak ada penerimaan barang
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                sortedGrns?.map((grn) => (
-                                    <TableRow key={grn.id}>
-                                        <TableCell className="font-medium">
-                                            {grn.grn_number}
-                                        </TableCell>
-                                        <TableCell>
-                                            {grn.purchase_orders?.po_number ? (
-                                                <Link href={`/dashboard/purchases/orders/${grn.po_id}`} className="text-primary hover:underline">
-                                                    {grn.purchase_orders.po_number}
-                                                </Link>
-                                            ) : '-'}
-                                        </TableCell>
-                                        <TableCell>{grn.vendors?.name || '-'}</TableCell>
-                                        <TableCell>
-                                            {format(new Date(grn.receipt_date), 'dd MMM yyyy', { locale: idLocale })}
-                                        </TableCell>
-                                        <TableCell>{grn.locations?.name || '-'}</TableCell>
-                                        <TableCell className="text-right font-semibold">
-                                            {formatCurrency(grn.total_amount)}
-                                        </TableCell>
-                                        <TableCell>{getStatusBadge(grn.status)}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex flex-wrap justify-end gap-2">
-                                                <Button variant="outline" size="sm" onClick={() => handlePrint(grn.id)}>
-                                                    <Printer className="mr-2 h-4 w-4" />
-                                                    Cetak
-                                                </Button>
-                                                <Button variant="outline" size="sm" onClick={() => handleDownload(grn.id)}>
-                                                    <Download className="mr-2 h-4 w-4" />
-                                                    PDF
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        </div>
+    return (
+        <AccurateList<Row>
+            title="Penerimaan Barang"
+            rows={rows}
+            newHref="/dashboard/purchases/grn/new"
+            newLabel="Penerimaan baru"
+            queryKeys={[['goods-receipts']]}
+            exportName="Penerimaan_Barang"
+            emptyText="Tidak ada penerimaan barang"
+            rowHref={g => `/dashboard/purchases/grn/${g.id}`}
+            search={g => `${g.grn_number} ${g.purchase_orders?.po_number || ''} ${g.vendors?.name || ''}`}
+            defaultSort={{ key: 'receipt_date', order: 'desc' }}
+            filters={[
+                dateFilter<Row>('Tanggal', g => g.receipt_date),
+                entityFilter<Row>('vendor', 'Pemasok', rows, g => (g as any).vendor_id, g => g.vendors?.name),
+                fieldFilter<Row>('status', 'Status', ['DRAFT', 'PENDING', 'RECEIVED', 'CANCELLED'], g => g.status),
+            ]}
+            columns={[
+                { key: 'grn_number', label: 'Nomor #', width: 'w-44', render: g => g.grn_number, sort: g => g.grn_number || '' },
+                { key: 'receipt_date', label: 'Tanggal', width: 'w-32', render: g => formatDate(g.receipt_date), sort: g => new Date(g.receipt_date || g.created_at).getTime(), csv: g => formatDate(g.receipt_date) },
+                { key: 'po_number', label: 'No. PO', width: 'w-40', render: g => g.purchase_orders?.po_number || '-', sort: g => g.purchase_orders?.po_number || '' },
+                { key: 'vendor', label: 'Pemasok', render: g => g.vendors?.name || '-', sort: g => (g.vendors?.name || '').toLowerCase() },
+                { key: 'location', label: 'Lokasi', width: 'w-40', optional: true, render: g => g.locations?.name || '-', sort: g => g.locations?.name || '' },
+                { key: 'status', label: 'Status', width: 'w-36', render: g => <StatusBy status={g.status} />, sort: g => statusLabel(g.status), csv: g => statusLabel(g.status) },
+                { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: g => formatNumber(g.total_amount, 0), sort: g => Number(g.total_amount || 0), csv: g => g.total_amount },
+            ]}
+            rowActions={g => [
+                { label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/purchases/grn/${g.id}` },
+                ...(g.purchase_orders?.id ? [{ label: 'Lihat PO', icon: <Eye className="h-4 w-4" />, href: `/dashboard/purchases/orders/${g.purchase_orders.id}` }] : []),
+                { label: 'Faktur pembelian', icon: <Eye className="h-4 w-4" />, href: `/dashboard/accounting/vendor-bills?q=${encodeURIComponent(g.grn_number)}` },
+                { label: 'Cetak', icon: <Printer className="h-4 w-4" />, onClick: () => handlePrint(g.id) },
+                { label: 'Unduh PDF', icon: <Download className="h-4 w-4" />, onClick: () => handleDownload(g.id) },
+            ]}
+        />
     )
 }

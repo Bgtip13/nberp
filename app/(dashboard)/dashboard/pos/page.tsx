@@ -232,7 +232,7 @@ function POSContent() {
         <div className="h-screen flex flex-col p-4 bg-gray-50">
             <div className="flex justify-between items-center mb-4">
                 <div className="flex items-center gap-4">
-                    <h1 className="text-3xl font-bold">Kasir (Point of Sale)</h1>
+                    <h1 className="text-xl font-semibold text-slate-800">Kasir (Point of Sale)</h1>
                     {currentLocation && (
                         <Badge variant="outline" className="text-base">
                             {currentLocation.location_name}

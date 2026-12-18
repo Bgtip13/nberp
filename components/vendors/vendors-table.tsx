@@ -1,28 +1,13 @@
 'use client'
 
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { MoreVertical } from 'lucide-react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Pencil, Trash2, Eye } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { emitSoftRefresh } from '@/lib/soft-refresh'
@@ -88,28 +73,24 @@ export function VendorsTable({ vendors, isLoading }: { vendors: any[], isLoading
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <div className="flex items-center justify-end gap-2">
-                                        <Button variant="outline" size="sm" asChild>
+                                    <div className="flex items-center justify-end"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Aksi" className="rounded p-1.5 text-slate-500 hover:bg-slate-200"><MoreVertical className="h-4 w-4" /></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-48">
+                                        <DropdownMenuItem asChild>
                                             <Link href={`/dashboard/vendors/${vendor.id}`}>
                                                 <Eye className="mr-2 h-4 w-4" />
                                                 Lihat
                                             </Link>
-                                        </Button>
-                                        <Button variant="outline" size="sm" asChild>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
                                             <Link href={`/dashboard/vendors/${vendor.id}`}>
                                                 <Pencil className="mr-2 h-4 w-4" />
                                                 Ubah
                                             </Link>
-                                        </Button>
-                                        <Button
-                                            variant="destructive"
-                                            size="sm"
-                                            onClick={() => setDeletingVendor(vendor)}
-                                        >
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => setDeletingVendor(vendor)} className="text-red-600 focus:text-red-600">
                                             <Trash2 className="mr-2 h-4 w-4" />
                                             Hapus
-                                        </Button>
-                                    </div>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent></DropdownMenu></div>
                                 </TableCell>
                             </TableRow>
                         ))

@@ -1,17 +1,15 @@
 'use client'
 
+import { AccurateList, StatusText, type AccAction } from '@/components/erp/accurate-list'
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PermissionGuard } from '@/components/permission-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Plus, Pencil, MapPin } from 'lucide-react'
+import { Pencil, Power } from 'lucide-react'
 import { toast } from 'sonner'
 
 const DEFAULT_TYPES = [
@@ -122,54 +120,43 @@ function LocationsContent() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Lokasi / Gudang</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Kelola gudang, toko, dan kendaraan. Super Admin otomatis dapat mengakses semua lokasi.
-                    </p>
-                </div>
-                <Button onClick={openNew}><Plus className="mr-2 h-4 w-4" />Tambah Lokasi</Button>
-            </div>
-
-            <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin className="h-4 w-4" />Daftar Lokasi</CardTitle></CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Kode</TableHead>
-                                <TableHead>Nama</TableHead>
-                                <TableHead>Tipe</TableHead>
-                                <TableHead>Alamat</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="w-24" />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Memuat...</TableCell></TableRow>
-                            ) : rows.length === 0 ? (
-                                <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Belum ada lokasi. Klik tombol Tambah Lokasi untuk membuat gudang pertama.</TableCell></TableRow>
-                            ) : rows.map(r => (
-                                <TableRow key={r.id}>
-                                    <TableCell className="font-mono">{r.code}</TableCell>
-                                    <TableCell className="font-medium">{r.name}</TableCell>
-                                    <TableCell>{r.location_types?.name}</TableCell>
-                                    <TableCell className="max-w-[260px] truncate">{r.address}</TableCell>
-                                    <TableCell>
-                                        <button onClick={() => toggleActive(r)}>
-                                            <Badge variant={r.is_active ? 'default' : 'secondary'}>{r.is_active ? 'Aktif' : 'Nonaktif'}</Badge>
-                                        </button>
-                                    </TableCell>
-                                    <TableCell><Button variant="ghost" size="icon" onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button></TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+        <>
+            <AccurateList<LocationRow>
+                title="Lokasi / Gudang"
+                rows={rows}
+                loading={loading}
+                onNew={openNew}
+                newLabel="Tambah lokasi"
+                onRefresh={load}
+                exportName="Lokasi"
+                emptyText="Belum ada lokasi. Klik tombol + untuk membuat gudang pertama."
+                search={r => `${r.code} ${r.name} ${r.address || ''} ${r.contact_person || ''}`}
+                defaultSort={{ key: 'name', order: 'asc' }}
+                filters={[
+                    {
+                        key: 'type', label: 'Tipe',
+                        options: [{ value: 'all', label: 'Semua' }, ...types.map(t => ({ value: t.id, label: t.name }))],
+                        test: (r, v) => r.type_id === v,
+                    },
+                    {
+                        key: 'status', label: 'Status',
+                        options: [{ value: 'all', label: 'Semua' }, { value: 'active', label: 'Aktif' }, { value: 'inactive', label: 'Nonaktif' }],
+                        test: (r, v) => (v === 'active' ? r.is_active : !r.is_active),
+                    },
+                ]}
+                columns={[
+                    { key: 'code', label: 'Kode', width: 'w-36', render: r => <span className="font-mono">{r.code}</span>, sort: r => r.code || '', csv: r => r.code },
+                    { key: 'name', label: 'Nama', render: r => r.name, sort: r => (r.name || '').toLowerCase() },
+                    { key: 'type', label: 'Tipe', width: 'w-40', render: r => r.location_types?.name, sort: r => r.location_types?.name || '' },
+                    { key: 'address', label: 'Alamat', optional: true, render: r => r.address, sort: r => r.address || '' },
+                    { key: 'contact', label: 'Penanggung Jawab', width: 'w-52', optional: true, render: r => [r.contact_person, r.contact_phone].filter(Boolean).join(' / '), sort: r => r.contact_person || '' },
+                    { key: 'status', label: 'Status', width: 'w-36', render: r => <StatusText tone={r.is_active ? 'good' : 'muted'}>{r.is_active ? 'Aktif' : 'Nonaktif'}</StatusText>, sort: r => (r.is_active ? 1 : 0), csv: r => (r.is_active ? 'Aktif' : 'Nonaktif') },
+                ]}
+                rowActions={r => [
+                    { label: 'Ubah', icon: <Pencil className="h-4 w-4" />, onClick: () => openEdit(r) },
+                    { label: r.is_active ? 'Nonaktifkan' : 'Aktifkan', icon: <Power className="h-4 w-4" />, danger: r.is_active, onClick: () => toggleActive(r) },
+                ] as AccAction[]}
+            />
 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent>
@@ -213,6 +200,6 @@ function LocationsContent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+        </>
     )
 }

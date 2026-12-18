@@ -334,7 +334,7 @@ export function useDeliveryInvoiceLines(deliveryNoteId: string) {
                 sales_orders ( shipping_charges, warehouse_id, location_id ),
                 delivery_note_items (
                     quantity_delivered, sales_order_item_id, product_id,
-                    products ( name, sku ),
+                    products ( name, sku, units_of_measure ( code ) ),
                     sales_order_items ( unit_price, discount_percentage )
                 )`).eq('id', deliveryNoteId).single()
             if (error) throw error

@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/components/providers/auth-provider'
-import { BrandLogo, BrandName } from '@/components/brand'
+import { BrandLogo, BrandName, useBranding } from '@/components/brand'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -216,25 +216,43 @@ function TabBar() {
     if (activeKey === tab.key) router.push(next[idx - 1]?.path || next[idx]?.path || DASHBOARD_HREF)
   }
 
+  const tabBase = 'flex h-9 shrink-0 items-center rounded-t border border-b-0 text-[15px]'
+  const tabOn = 'border-transparent bg-[var(--acc-pink)] font-semibold text-white'
+  const tabOff = 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-50'
+
   return (
-    <div className="flex h-9 shrink-0 items-end gap-0.5 overflow-x-auto border-b bg-slate-200 px-2 pt-1">
+    <div className="acc-no-print flex h-11 shrink-0 items-end gap-1 overflow-x-auto border-b border-slate-300 bg-white px-2 pt-1.5">
       <Link
         href={DASHBOARD_HREF}
-        className={cn('flex h-8 items-center gap-1.5 rounded-t border border-b-0 px-3 text-xs font-medium', activeKey === DASHBOARD_HREF ? 'border-slate-300 bg-white text-pink-600' : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-50')}
+        className={cn(tabBase, 'gap-1.5 px-4', activeKey === DASHBOARD_HREF ? tabOn : tabOff)}
       >
-        <Home className="h-3.5 w-3.5" /> Dasbor
+        Dasbor
       </Link>
-      {tabs.map(tab => (
-        <div
-          key={tab.key}
-          className={cn('group flex h-8 shrink-0 items-center rounded-t border border-b-0 text-xs font-medium', activeKey === tab.key ? 'border-slate-300 bg-white text-pink-600' : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-50')}
-        >
-          <Link href={tab.path} className="max-w-[160px] truncate px-3">{tab.title}</Link>
-          <button onClick={() => close(tab)} aria-label={`Tutup tab ${tab.title}`} className="mr-1.5 rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-red-600">
-            <X className="h-3 w-3" />
-          </button>
-        </div>
-      ))}
+      {tabs.map(tab => {
+        const on = activeKey === tab.key
+        return (
+          <div key={tab.key} className={cn(tabBase, on ? tabOn : tabOff)}>
+            <Link href={tab.path} className="max-w-[180px] truncate pl-4 pr-3">{tab.title}</Link>
+            <button
+              onClick={() => close(tab)}
+              aria-label={`Tutup tab ${tab.title}`}
+              className={cn('mr-2 rounded p-0.5', on ? 'text-white/90 hover:bg-white/20' : 'text-slate-400 hover:bg-slate-200 hover:text-red-600')}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function UserBlock({ email }: { email: string }) {
+  const { name, ready } = useBranding()
+  return (
+    <div className="hidden min-w-0 max-w-[16rem] text-right leading-tight lg:block">
+      <div className="truncate text-[15px] font-semibold">{ready ? name : ''}</div>
+      <div className="truncate text-xs text-slate-300">{email.split('@')[0]}</div>
     </div>
   )
 }
@@ -265,6 +283,7 @@ export function AppShell({ userEmail, children }: { userEmail: string; children:
         </Link>
         <div className="flex-1" />
         <MenuSearch />
+        <UserBlock email={userEmail} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-1.5 rounded px-1.5 py-1 hover:bg-white/10" aria-label="Menu akun">
@@ -287,7 +306,7 @@ export function AppShell({ userEmail, children }: { userEmail: string; children:
         <Rail />
         <div className="flex min-w-0 flex-1 flex-col">
           <TabBar />
-          <main className="flex-1 overflow-y-auto bg-white p-3 sm:p-5">{children}</main>
+          <main className="acc-scroll flex-1 overflow-y-auto bg-white p-3 sm:p-5">{children}</main>
         </div>
       </div>
     </div>

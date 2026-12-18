@@ -1,5 +1,6 @@
 'use client'
 
+import { AccListFrame } from '@/components/erp/accurate-list'
 import { formatCurrency } from '@/lib/utils'
 import { useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -32,13 +33,7 @@ export default function TrialBalancePage() {
     const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01
 
     return (
-        <div className="p-6 space-y-6">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-3xl font-bold">Neraca Saldo</h1>
-                    <p className="text-muted-foreground">Pastikan total debit sama dengan total kredit</p>
-                </div>
-                <div className="flex items-center gap-2">
+        <AccListFrame title="Neraca Saldo" toolbarExtra={<><div className="flex items-center gap-2">
                     <Button
                         variant="outline"
                         onClick={() => recalcBalances.mutate()}
@@ -50,8 +45,7 @@ export default function TrialBalancePage() {
                         <FileDown className="mr-2 h-4 w-4" />
                         Ekspor ke Excel
                     </Button>
-                </div>
-            </div>
+                </div></>}>
 
             <Card>
                 <CardHeader>
@@ -147,6 +141,6 @@ export default function TrialBalancePage() {
                     )}
                 </CardContent>
             </Card>
-        </div>
+        </AccListFrame>
     )
 }

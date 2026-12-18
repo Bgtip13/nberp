@@ -1,6 +1,7 @@
 'use client'
 
-import { formatCurrency } from '@/lib/utils'
+import { AccurateList, StatusBy, dateFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
+import { formatNumber } from '@/lib/utils'
 import { useEffect, useMemo, useState } from "react"
 import { PermissionGuard } from "@/components/permission-guard"
 import { createClient } from "@/lib/supabase/client"
@@ -51,7 +52,6 @@ export default function TripsPage() {
 
 function TripsContent() {
     const [trips, setTrips] = useState<FleetTrip[]>([])
-    const [dateFilter, setDateFilter] = useState<string>("")
     const [fuelLogs, setFuelLogs] = useState<FleetFuelLog[]>([])
     const [loading, setLoading] = useState(true)
     const [isTripAddOpen, setIsTripAddOpen] = useState(false)
@@ -60,14 +60,11 @@ function TripsContent() {
     const [deletingTrip, setDeletingTrip] = useState<FleetTrip | null>(null)
     const [cashDepositTrip, setCashDepositTrip] = useState<FleetTrip | null>(null)
     const [fuelAllowanceTrip, setFuelAllowanceTrip] = useState<FleetTrip | null>(null)
-    const [tripSortBy, setTripSortBy] = useState('start_time')
-    const [tripSortOrder, setTripSortOrder] = useState<'asc' | 'desc'>('desc')
-    const [fuelSortBy, setFuelSortBy] = useState('log_date')
-    const [fuelSortOrder, setFuelSortOrder] = useState<'asc' | 'desc'>('desc')
+    const [tab, setTab] = useState<'trips' | 'fuel'>('trips')
     const supabase = createClient()
 
     const fetchTrips = async () => {
-        let query = supabase
+        const query = supabase
             .from("fleet_trips")
             .select(`
                 *, 
@@ -75,12 +72,6 @@ function TripsContent() {
                 driver:fleet_drivers(*, employee:employees(full_name, employee_code))
             `)
             .order("start_time", { ascending: false })
-
-        if (dateFilter) {
-            query = query
-                .gte('start_time', `${dateFilter}T00:00:00`)
-                .lte('start_time', `${dateFilter}T23:59:59`)
-        }
 
         const { data, error } = await query
 
@@ -129,236 +120,81 @@ function TripsContent() {
             setLoading(false)
         }
         load()
-    }, [dateFilter])
+    }, [])
 
-    const sortedTrips = useMemo(() => {
-        const data = trips ? [...trips] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            start_time: (row) => new Date(row.start_time).getTime(),
-            status: (row) => String(row.status || ''),
-            vehicle: (row) => String(row.vehicle?.registration_number || ''),
-            driver: (row) => String(row.driver?.employee?.full_name || ''),
-        }
-        const getValue = sorters[tripSortBy] || sorters.start_time
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return tripSortOrder === 'asc' ? -1 : 1
-            if (av > bv) return tripSortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [trips, tripSortBy, tripSortOrder])
-
-    const sortedFuelLogs = useMemo(() => {
-        const data = fuelLogs ? [...fuelLogs] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            log_date: (row) => new Date(row.log_date).getTime(),
-            liters: (row) => Number(row.liters || 0),
-            total_cost: (row) => Number(row.total_cost || 0),
-            vehicle: (row) => String(row.vehicle?.registration_number || ''),
-        }
-        const getValue = sorters[fuelSortBy] || sorters.log_date
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return fuelSortOrder === 'asc' ? -1 : 1
-            if (av > bv) return fuelSortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [fuelLogs, fuelSortBy, fuelSortOrder])
+    const tabSwitch = (
+        <div className="inline-flex overflow-hidden rounded border border-slate-300 text-[13px]">
+            {([['trips', 'Perjalanan'], ['fuel', 'Catatan BBM']] as const).map(([k, label]) => (
+                <button
+                    key={k}
+                    type="button"
+                    onClick={() => setTab(k)}
+                    className={`h-9 px-3 ${tab === k ? 'bg-[var(--acc-pink)] font-semibold text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
+                >
+                    {label}
+                </button>
+            ))}
+        </div>
+    )
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Perjalanan & BBM</h1>
-                    <p className="text-muted-foreground">Pantau perjalanan armada, catatan BBM, dan setoran tunai</p>
-                </div>
-            </div>
-
-            <Tabs defaultValue="trips">
-                <TabsList>
-                    <TabsTrigger value="trips">Perjalanan</TabsTrigger>
-                    <TabsTrigger value="fuel">Catatan BBM</TabsTrigger>
-                </TabsList>
-                <TabsContent value="trips" className="space-y-4">
-                    <Card>
-                        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 pb-4">
-                            <CardTitle className="text-base font-medium">Daftar Perjalanan</CardTitle>
-                            <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground">Filter Tanggal:</span>
-                                <Input
-                                    type="date"
-                                    className="w-[180px]"
-                                    value={dateFilter}
-                                    onChange={(e) => setDateFilter(e.target.value)}
-                                />
-                                {dateFilter && (
-                                    <Button variant="outline" size="sm" onClick={() => setDateFilter("")}>
-                                        Bersihkan
-                                    </Button>
-                                )}
-                                <ListSortControls
-                                    sortBy={tripSortBy}
-                                    sortOrder={tripSortOrder}
-                                    onSortByChange={setTripSortBy}
-                                    onSortOrderChange={setTripSortOrder}
-                                    options={[
-                                        { value: 'start_time', label: 'Tanggal Dibuat' },
-                                        { value: 'vehicle', label: 'Kendaraan' },
-                                        { value: 'driver', label: 'Pengemudi' },
-                                        { value: 'status', label: 'Status' },
-                                    ]}
-                                />
-                            </div>
-                            <Button onClick={() => setIsTripAddOpen(true)}>
-                                <Plus className="mr-2 h-4 w-4" /> Perjalanan Baru
-                            </Button>
-                        </CardHeader>
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Tanggal</TableHead>
-                                        <TableHead>Kendaraan</TableHead>
-                                        <TableHead>Pengemudi</TableHead>
-                                        <TableHead>Rute / Tujuan</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {loading ? (
-                                        <TableRow><TableCell colSpan={6} className="text-center h-24 text-muted-foreground">Memuat perjalanan...</TableCell></TableRow>
-                                    ) : sortedTrips.map((trip) => (
-                                        <TableRow key={trip.id}>
-                                            <TableCell>
-                                                {format(new Date(trip.start_time), "dd MMM, HH:mm", { locale: idLocale })}
-                                            </TableCell>
-                                            <TableCell>{trip.vehicle?.registration_number}</TableCell>
-                                            <TableCell>{trip.driver?.employee?.full_name || 'N/A'}</TableCell>
-                                            <TableCell>{trip.start_location} → {trip.end_location || '...'}</TableCell>
-                                            <TableCell>
-                                                <Badge variant="outline">{statusLabel(trip.status)}</Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        asChild
-                                                    >
-                                                        <Link href={`/dashboard/fleet/trips/${trip.id}/gps`}>
-                                                            <MapPin className="mr-2 h-4 w-4" />
-                                                            Jejak GPS
-                                                        </Link>
-                                                    </Button>
-                                                    {trip.status === 'COMPLETED' && (
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => setCashDepositTrip(trip)}
-                                                        >
-                                                            <DollarSign className="mr-2 h-4 w-4" />
-                                                            Setoran Tunai
-                                                        </Button>
-                                                    )}
-                                                    {trip.status === 'IN_PROGRESS' && (
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => setFuelAllowanceTrip(trip)}
-                                                        >
-                                                            <Fuel className="mr-2 h-4 w-4" />
-                                                            Uang Saku BBM
-                                                        </Button>
-                                                    )}
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => setEditingTrip(trip)}
-                                                    >
-                                                        <Pencil className="mr-2 h-4 w-4" />
-                                                        Ubah
-                                                    </Button>
-                                                    <Button
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        onClick={() => setDeletingTrip(trip)}
-                                                    >
-                                                        <Trash className="mr-2 h-4 w-4" />
-                                                        Hapus
-                                                    </Button>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {!loading && sortedTrips.length === 0 && (
-                                        <TableRow><TableCell colSpan={6} className="text-center h-24 text-muted-foreground">Perjalanan tidak ditemukan</TableCell></TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="fuel" className="space-y-4">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                            <CardTitle className="text-base font-medium">Catatan BBM</CardTitle>
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                <ListSortControls
-                                    sortBy={fuelSortBy}
-                                    sortOrder={fuelSortOrder}
-                                    onSortByChange={setFuelSortBy}
-                                    onSortOrderChange={setFuelSortOrder}
-                                    options={[
-                                        { value: 'log_date', label: 'Tanggal Dibuat' },
-                                        { value: 'vehicle', label: 'Kendaraan' },
-                                        { value: 'liters', label: 'Liter' },
-                                        { value: 'total_cost', label: 'Biaya' },
-                                    ]}
-                                />
-                                <Button onClick={() => setIsFuelAddOpen(true)}>
-                                    <Plus className="mr-2 h-4 w-4" /> Catat BBM
-                                </Button>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Tanggal</TableHead>
-                                        <TableHead>Kendaraan</TableHead>
-                                        <TableHead>Liter</TableHead>
-                                        <TableHead>Biaya</TableHead>
-                                        <TableHead>Odometer</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {loading ? (
-                                        <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">Memuat catatan BBM...</TableCell></TableRow>
-                                    ) : sortedFuelLogs.map((log) => (
-                                        <TableRow key={log.id}>
-                                            <TableCell>
-                                                {format(new Date(log.log_date), "dd MMM, HH:mm", { locale: idLocale })}
-                                            </TableCell>
-                                            <TableCell>{log.vehicle?.registration_number}</TableCell>
-                                            <TableCell>{log.liters} L</TableCell>
-                                            <TableCell>{formatCurrency(log.total_cost ?? 0)}</TableCell>
-                                            <TableCell>{log.odometer_reading?.toLocaleString('id-ID')} km</TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {!loading && sortedFuelLogs.length === 0 && (
-                                        <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">Catatan BBM tidak ditemukan</TableCell></TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-            </Tabs>
+        <>
+            {tab === 'trips' ? (
+                <AccurateList<FleetTrip>
+                    title="Perjalanan"
+                    rows={trips}
+                    loading={loading}
+                    onNew={() => setIsTripAddOpen(true)}
+                    newLabel="Perjalanan baru"
+                    onRefresh={fetchTrips}
+                    exportName="Perjalanan"
+                    emptyText="Perjalanan tidak ditemukan"
+                    toolbarExtra={tabSwitch}
+                    search={t => `${(t as any).vehicle?.registration_number || ''} ${(t as any).driver?.employee?.full_name || ''} ${t.start_location || ''} ${t.end_location || ''}`}
+                    defaultSort={{ key: 'start_time', order: 'desc' }}
+                    filters={[
+                        dateFilter<FleetTrip>('Tanggal', t => t.start_time),
+                        fieldFilter<FleetTrip>('status', 'Status', ['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'], t => t.status),
+                    ]}
+                    columns={[
+                        { key: 'start_time', label: 'Tanggal', width: 'w-44', render: t => format(new Date(t.start_time), "dd MMM yyyy, HH:mm", { locale: idLocale }), sort: t => new Date(t.start_time).getTime(), csv: t => format(new Date(t.start_time), 'dd/MM/yyyy HH:mm') },
+                        { key: 'vehicle', label: 'Kendaraan', width: 'w-44', render: t => (t as any).vehicle?.registration_number, sort: t => (t as any).vehicle?.registration_number || '' },
+                        { key: 'driver', label: 'Pengemudi', width: 'w-52', render: t => (t as any).driver?.employee?.full_name || 'N/A', sort: t => (t as any).driver?.employee?.full_name || '' },
+                        { key: 'route', label: 'Rute / Tujuan', render: t => `${t.start_location} → ${t.end_location || '...'}`, sort: t => String(t.start_location || ''), csv: t => `${t.start_location} - ${t.end_location || ''}` },
+                        { key: 'status', label: 'Status', width: 'w-40', render: t => <StatusBy status={t.status} />, sort: t => statusLabel(t.status), csv: t => statusLabel(t.status) },
+                    ]}
+                    rowActions={t => {
+                        const items: AccAction[] = [{ label: 'Jejak GPS', icon: <MapPin className="h-4 w-4" />, href: `/dashboard/fleet/trips/${t.id}/gps` }]
+                        if (t.status === 'COMPLETED') items.push({ label: 'Setoran Tunai', icon: <DollarSign className="h-4 w-4" />, onClick: () => setCashDepositTrip(t) })
+                        if (t.status === 'IN_PROGRESS') items.push({ label: 'Uang Saku BBM', icon: <Fuel className="h-4 w-4" />, onClick: () => setFuelAllowanceTrip(t) })
+                        items.push({ label: 'Ubah', icon: <Pencil className="h-4 w-4" />, onClick: () => setEditingTrip(t) })
+                        items.push({ label: 'Hapus', icon: <Trash className="h-4 w-4" />, danger: true, onClick: () => setDeletingTrip(t) })
+                        return items
+                    }}
+                />
+            ) : (
+                <AccurateList<FleetFuelLog>
+                    title="Catatan BBM"
+                    rows={fuelLogs}
+                    loading={loading}
+                    onNew={() => setIsFuelAddOpen(true)}
+                    newLabel="Catat BBM"
+                    onRefresh={fetchFuelLogs}
+                    exportName="Catatan_BBM"
+                    emptyText="Catatan BBM tidak ditemukan"
+                    toolbarExtra={tabSwitch}
+                    search={l => `${(l as any).vehicle?.registration_number || ''}`}
+                    defaultSort={{ key: 'log_date', order: 'desc' }}
+                    filters={[dateFilter<FleetFuelLog>('Tanggal', l => l.log_date)]}
+                    columns={[
+                        { key: 'log_date', label: 'Tanggal', width: 'w-44', render: l => format(new Date(l.log_date), "dd MMM yyyy, HH:mm", { locale: idLocale }), sort: l => new Date(l.log_date).getTime(), csv: l => format(new Date(l.log_date), 'dd/MM/yyyy HH:mm') },
+                        { key: 'vehicle', label: 'Kendaraan', render: l => (l as any).vehicle?.registration_number, sort: l => (l as any).vehicle?.registration_number || '' },
+                        { key: 'liters', label: 'Liter', width: 'w-32', align: 'right', render: l => `${formatNumber(Number(l.liters || 0))} L`, sort: l => Number(l.liters || 0), csv: l => l.liters },
+                        { key: 'total_cost', label: 'Biaya', width: 'w-40', align: 'right', render: l => formatNumber(Number(l.total_cost ?? 0), 0), sort: l => Number(l.total_cost ?? 0), csv: l => l.total_cost },
+                        { key: 'odometer', label: 'Odometer (km)', width: 'w-44', align: 'right', render: l => l.odometer_reading?.toLocaleString('id-ID'), sort: l => Number(l.odometer_reading || 0), csv: l => l.odometer_reading },
+                    ]}
+                />
+            )}
 
             <TripDialog
                 open={isTripAddOpen}
@@ -409,6 +245,6 @@ function TripsContent() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </>
     )
 }

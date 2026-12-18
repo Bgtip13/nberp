@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { useCreateVendor } from '@/lib/queries/vendors'
@@ -59,6 +60,7 @@ export default function NewVendorPage() {
     }
 
     return (
+        <AccDocFrame listHref="/dashboard/vendors" title="Data Baru">
         <div className="px-4 sm:px-0">
             <div className="flex items-center mb-6">
                 <Link href="/dashboard/vendors">
@@ -67,7 +69,7 @@ export default function NewVendorPage() {
                         Kembali
                     </Button>
                 </Link>
-                <h2 className="text-3xl font-bold text-gray-900 ml-4">Tambah Pemasok Baru</h2>
+                <h2 className="text-xl font-semibold text-slate-800 ml-4">Tambah Pemasok Baru</h2>
             </div>
 
             <Card>
@@ -209,5 +211,6 @@ export default function NewVendorPage() {
                 </CardContent>
             </Card>
         </div>
+        </AccDocFrame>
     )
 }

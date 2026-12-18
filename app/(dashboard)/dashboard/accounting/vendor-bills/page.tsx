@@ -1,55 +1,19 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useVendorBills, useApproveVendorBill, useCancelVendorBill } from '@/lib/queries/vendor-bills'
 import { useCreatePaymentVoucher } from '@/lib/queries/payment-vouchers'
 import { useBankAccounts } from '@/lib/queries/bank-accounts'
 import { PermissionGuard } from '@/components/permission-guard'
-import { ListSortControls } from '@/components/list-sort-controls'
-import {
-    FileText,
-    Plus,
-    CheckCircle,
-    Pencil,
-    CreditCard,
-    XCircle,
-    Eye,
-    Banknote
-} from 'lucide-react'
-import Link from 'next/link'
-import { formatDate, formatCurrency } from '@/lib/utils'
+import { CheckCircle, Pencil, CreditCard, XCircle, Eye, Banknote } from 'lucide-react'
+import { formatDate, formatCurrency, formatNumber } from '@/lib/utils'
 import { VendorBill } from '@/lib/types/database'
 import { statusLabel } from '@/lib/status-labels'
 
@@ -69,6 +33,7 @@ function VendorBillsContent() {
     const createPayment = useCreatePaymentVoucher()
 
     // Payment dialog state
+    const [billToCancel, setBillToCancel] = useState<{ id: string; number: string } | null>(null)
     const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
     const [selectedBill, setSelectedBill] = useState<(VendorBill & { vendors?: { name: string } }) | null>(null)
     const [paymentForm, setPaymentForm] = useState({
@@ -78,8 +43,6 @@ function VendorBillsContent() {
         referenceNumber: '',
         paymentDate: new Date().toISOString().split('T')[0]
     })
-    const [sortBy, setSortBy] = useState('created_at')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
 
     const openPaymentDialog = (bill: any) => {
         setSelectedBill(bill)
@@ -113,272 +76,92 @@ function VendorBillsContent() {
         setSelectedBill(null)
     }
 
-    const sortedBills = useMemo(() => {
-        const data = bills ? [...bills] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            created_at: (row) => new Date(row.created_at || row.bill_date).getTime(),
-            bill_date: (row) => new Date(row.bill_date).getTime(),
-            due_date: (row) => new Date(row.due_date).getTime(),
-            bill_number: (row) => String(row.bill_number || ''),
-            total_amount: (row) => Number(row.total_amount || 0),
-            amount_due: (row) => Number(row.amount_due || 0),
-            payment_status: (row) => String(row.payment_status || ''),
-            status: (row) => String(row.status || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.created_at
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [bills, sortBy, sortOrder])
-
-    const getStatusBadge = (status: string) => {
-        const colors: Record<string, string> = {
-            'draft': 'bg-yellow-100 text-yellow-800',
-            'approved': 'bg-primary/10 text-primary',
-            'posted': 'bg-primary/10 text-primary',
-            'goods_received': 'bg-green-100 text-green-800',
-            'cancelled': 'bg-red-100 text-red-800'
-        }
-        return colors[status] || 'bg-gray-100 text-gray-800'
-    }
-
-    const getStatusLabel = (status: string) => {
-        const labels: Record<string, string> = {
-            'draft': 'Draft',
-            'approved': 'Approved',
-            'posted': 'Posted',
-            'goods_received': 'Goods Received',
-            'cancelled': 'Cancelled'
-        }
-        return labels[status] || status
-    }
-
-    const getPaymentStatusBadge = (status: string) => {
-        const colors: Record<string, string> = {
-            'unpaid': 'bg-red-100 text-red-800',
-            'partial': 'bg-yellow-100 text-yellow-800',
-            'paid': 'bg-green-100 text-green-800',
-            'overdue': 'bg-red-100 text-red-800'
-        }
-        return colors[status] || 'bg-gray-100 text-gray-800'
-    }
+    type Row = NonNullable<typeof bills>[number]
+    const rows = bills || []
+    const totalDue = rows.reduce((sum, b) => sum + Number(b.amount_due || 0), 0)
+    const unpaidCount = rows.filter(b => b.payment_status === 'unpaid').length
+    const overdueCount = rows.filter(b => b.payment_status === 'overdue').length
+    const billLabel = (st: string) => (st === 'goods_received' ? 'Barang Diterima' : statusLabel(st))
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Faktur Pembelian</h1>
-                    <p className="text-muted-foreground">Kelola utang usaha</p>
-                </div>
-                <Button asChild>
-                    <Link href="/dashboard/accounting/vendor-bills/new">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Faktur Pembelian Baru
-                    </Link>
-                </Button>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-4">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Tagihan</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{bills?.length || 0}</div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Utang</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            Rp {bills?.reduce((sum, bill) => sum + bill.amount_due, 0).toLocaleString('id-ID') || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Belum Dibayar</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {bills?.filter(b => b.payment_status === 'unpaid').length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Lewat Jatuh Tempo</CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {bills?.filter(b => b.payment_status === 'overdue').length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">Semua Faktur Pembelian</CardTitle>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <CardDescription>Lihat dan kelola faktur pembelian</CardDescription>
-                        <ListSortControls
-                            sortBy={sortBy}
-                            sortOrder={sortOrder}
-                            onSortByChange={setSortBy}
-                            onSortOrderChange={setSortOrder}
-                            options={[
-                                { value: 'created_at', label: 'Tanggal Dibuat' },
-                                { value: 'bill_date', label: 'Tanggal Tagihan' },
-                                { value: 'due_date', label: 'Jatuh Tempo' },
-                                { value: 'bill_number', label: 'No. Tagihan' },
-                                { value: 'total_amount', label: 'Total Jumlah' },
-                                { value: 'amount_due', label: 'Sisa Tagihan' },
-                                { value: 'payment_status', label: 'Status Pembayaran' },
-                                { value: 'status', label: 'Status' },
-                            ]}
-                        />
+        <>
+            <AccurateList<Row>
+                title="Faktur Pembelian"
+                rows={rows}
+                loading={isLoading}
+                newHref="/dashboard/accounting/vendor-bills/new"
+                newLabel="Faktur pembelian baru"
+                queryKeys={[['vendor-bills']]}
+                exportName="Faktur_Pembelian"
+                emptyText="Tagihan tidak ditemukan"
+                rowHref={b => `/dashboard/accounting/vendor-bills/${b.id}`}
+                search={b => `${b.bill_number} ${(b as any).vendors?.name || ''} ${(b as any).goods_receipts?.grn_number || ''}`}
+                defaultSort={{ key: 'bill_date', order: 'desc' }}
+                toolbarExtra={
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
+                        <span>Total utang: <b className="tabular-nums text-slate-900">{formatCurrency(totalDue)}</b></span>
+                        <span>Belum dibayar: <b className="text-slate-900">{unpaidCount}</b></span>
+                        <span>Lewat jatuh tempo: <b className={overdueCount ? 'text-red-600' : 'text-slate-900'}>{overdueCount}</b></span>
                     </div>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                        <div className="text-center py-8 text-muted-foreground">Memuat tagihan...</div>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>No. Tagihan</TableHead>
-                                    <TableHead>Pemasok</TableHead>
-                                    <TableHead>Tanggal Tagihan</TableHead>
-                                    <TableHead>Jatuh Tempo</TableHead>
-                                    <TableHead className="text-right">Total Jumlah</TableHead>
-                                    <TableHead className="text-right">Sisa Tagihan</TableHead>
-                                    <TableHead>Status Pembayaran</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Aksi</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {sortedBills?.map((bill) => {
-                                    const isPayable = ['approved', 'posted', 'goods_received'].includes(bill.status)
-                                    const canMakePayment = isPayable && bill.amount_due > 0
-                                    const canEdit = bill.status === 'draft'
-                                    const canCancel = bill.status !== 'draft' && bill.status !== 'cancelled'
+                }
+                filters={[
+                    dateFilter<Row>('Tanggal', b => b.bill_date),
+                    entityFilter<Row>('vendor', 'Pemasok', rows, b => b.vendor_id, b => (b as any).vendors?.name),
+                    fieldFilter<Row>('status', 'Status', ['draft', 'approved', 'posted', 'goods_received', 'cancelled'], b => b.status),
+                    fieldFilter<Row>('pay', 'Pembayaran', ['unpaid', 'partial', 'paid', 'overdue'], b => b.payment_status),
+                ]}
+                columns={[
+                    { key: 'bill_number', label: 'Nomor #', width: 'w-44', render: b => b.bill_number, sort: b => b.bill_number || '' },
+                    { key: 'bill_date', label: 'Tanggal', width: 'w-32', render: b => formatDate(b.bill_date), sort: b => new Date(b.bill_date).getTime(), csv: b => formatDate(b.bill_date) },
+                    { key: 'vendor', label: 'Pemasok', render: b => (b as any).vendors?.name || '-', sort: b => ((b as any).vendors?.name || '').toLowerCase() },
+                    { key: 'grn', label: 'No. GRN', width: 'w-40', optional: true, render: b => (b as any).goods_receipts?.grn_number || '', sort: b => (b as any).goods_receipts?.grn_number || '' },
+                    { key: 'due_date', label: 'Jatuh Tempo', width: 'w-32', optional: true, render: b => formatDate(b.due_date), sort: b => new Date(b.due_date).getTime(), csv: b => formatDate(b.due_date) },
+                    { key: 'status', label: 'Status', width: 'w-40', render: b => <StatusBy status={b.status} label={billLabel(b.status)} />, sort: b => billLabel(b.status), csv: b => billLabel(b.status) },
+                    { key: 'pay', label: 'Pembayaran', width: 'w-36', optional: true, render: b => <StatusBy status={b.payment_status} />, sort: b => b.payment_status || '', csv: b => statusLabel(b.payment_status) },
+                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: b => formatNumber(b.total_amount, 0), sort: b => Number(b.total_amount || 0), csv: b => b.total_amount },
+                    { key: 'amount_due', label: 'Sisa', width: 'w-40', align: 'right', render: b => formatNumber(b.amount_due, 0), sort: b => Number(b.amount_due || 0), csv: b => b.amount_due },
+                ]}
+                rowActions={b => {
+                    const isPayable = ['approved', 'posted', 'goods_received'].includes(b.status)
+                    const items: AccAction[] = [{ label: 'Lihat rincian', icon: <Eye className="h-4 w-4" />, href: `/dashboard/accounting/vendor-bills/${b.id}` }]
+                    if (b.status === 'draft') {
+                        items.push({ label: 'Setujui & Posting', icon: <CheckCircle className="h-4 w-4" />, disabled: approveBill.isPending, onClick: () => approveBill.mutate(b.id) })
+                        items.push({ label: 'Ubah', icon: <Pencil className="h-4 w-4" />, href: `/dashboard/accounting/vendor-bills/${b.id}/edit` })
+                    }
+                    if ((b as any).goods_receipts?.id) {
+                        items.push({ label: 'Lihat GRN', icon: <Eye className="h-4 w-4" />, href: `/dashboard/purchases/grn/${(b as any).goods_receipts.id}` })
+                    }
+                    if (b.vendor_id) {
+                        items.push({ label: 'Lihat pemasok', icon: <Eye className="h-4 w-4" />, href: `/dashboard/vendors/${b.vendor_id}` })
+                    }
+                    items.push({ label: 'Bayar', icon: <CreditCard className="h-4 w-4" />, disabled: !(isPayable && b.amount_due > 0), onClick: () => openPaymentDialog(b) })
+                    if (b.status !== 'draft' && b.status !== 'cancelled') {
+                        items.push({ label: 'Batalkan tagihan', icon: <XCircle className="h-4 w-4" />, danger: true, onClick: () => setBillToCancel({ id: b.id, number: b.bill_number }) })
+                    }
+                    return items
+                }}
+            />
 
-                                    return (
-                                        <TableRow key={bill.id}>
-                                        <TableCell className="font-mono font-medium">{bill.bill_number}</TableCell>
-                                        <TableCell>{(bill as any).vendors?.name}</TableCell>
-                                        <TableCell>{formatDate(bill.bill_date)}</TableCell>
-                                        <TableCell>{formatDate(bill.due_date)}</TableCell>
-                                        <TableCell className="text-right font-mono">
-                                            {formatCurrency(bill.total_amount)}
-                                        </TableCell>
-                                        <TableCell className="text-right font-mono">
-                                            {formatCurrency(bill.amount_due)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge className={getPaymentStatusBadge(bill.payment_status)} variant="outline">
-                                                {statusLabel(bill.payment_status)}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge className={getStatusBadge(bill.status)} variant="outline">
-                                                {getStatusLabel(bill.status)}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex flex-wrap items-center justify-end gap-2">
-                                                {/* Status-based primary actions */}
-                                                {bill.status === 'draft' && (
-                                                    <Button
-                                                        size="sm"
-                                                        className="bg-green-600 hover:bg-green-700"
-                                                        onClick={() => approveBill.mutate(bill.id)}
-                                                        disabled={approveBill.isPending}
-                                                    >
-                                                        <CheckCircle className="mr-1 h-3 w-3" />
-                                                        Setujui & Posting
-                                                    </Button>
-                                                )}
+            <AlertDialog open={!!billToCancel} onOpenChange={open => !open && setBillToCancel(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Batalkan Faktur Pembelian?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Ini akan membatalkan tagihan <strong>{billToCancel?.number}</strong> dan membuat jurnal pembalik. Tindakan ini tidak dapat dibatalkan.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Pertahankan Tagihan</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => { if (billToCancel) cancelBill.mutate(billToCancel.id); setBillToCancel(null) }}
+                            className="bg-red-600 hover:bg-red-700"
+                        >
+                            Batalkan Tagihan
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
-                                                <Button asChild size="sm" variant="outline">
-                                                    <Link href={`/dashboard/accounting/vendor-bills/${bill.id}`}>
-                                                        <Eye className="mr-1 h-3 w-3" />
-                                                        Lihat Rincian
-                                                    </Link>
-                                                </Button>
-
-                                                <Button
-                                                    size="sm"
-                                                    variant={bill.payment_status === 'overdue' ? 'destructive' : 'default'}
-                                                    onClick={() => openPaymentDialog(bill)}
-                                                    disabled={!canMakePayment}
-                                                >
-                                                    <CreditCard className="mr-1 h-3 w-3" />
-                                                    Bayar
-                                                </Button>
-
-                                                {canEdit && (
-                                                    <Button asChild size="sm" variant="outline">
-                                                        <Link href={`/dashboard/accounting/vendor-bills/${bill.id}/edit`}>
-                                                            <Pencil className="mr-1 h-3 w-3" />
-                                                            Ubah
-                                                        </Link>
-                                                    </Button>
-                                                )}
-
-                                                {canCancel && (
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <Button size="sm" variant="destructive">
-                                                                <XCircle className="mr-1 h-3 w-3" />
-                                                                Batalkan Tagihan
-                                                            </Button>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>Batalkan Faktur Pembelian?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Ini akan membatalkan tagihan <strong>{bill.bill_number}</strong> dan membuat jurnal pembalik. Tindakan ini tidak dapat dibatalkan.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Pertahankan Tagihan</AlertDialogCancel>
-                                                                <AlertDialogAction
-                                                                    onClick={() => cancelBill.mutate(bill.id)}
-                                                                    className="bg-red-600 hover:bg-red-700"
-                                                                >
-                                                                    Batalkan Tagihan
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                )}
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                    )
-                                })}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
 
             {/* Make Payment Dialog */}
             <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
@@ -505,6 +288,6 @@ function VendorBillsContent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+                </>
     )
 }

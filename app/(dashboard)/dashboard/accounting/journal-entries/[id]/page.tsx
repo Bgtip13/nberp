@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { statusLabel } from '@/lib/status-labels'
 import { use, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -48,9 +49,11 @@ export default function JournalEntryDetailPage({ params }: PageProps) {
     const { id } = use(params)
 
     return (
+        <AccDocFrame listHref="/dashboard/accounting/journal-entries" title="Rincian">
         <PermissionGuard permission="accounting.journal_entries.read">
             <JournalEntryDetail entryId={id} />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }
 
@@ -202,7 +205,7 @@ function JournalEntryDetail({ entryId }: { entryId: string }) {
                     </Button>
                     <div>
                         <div className="flex items-center gap-3">
-                            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+                            <h1 className="text-xl font-semibold tracking-tight text-slate-800 text-slate-900">
                                 {entry.journal_number}
                             </h1>
                             <Badge className={getStatusBadge(entry.status)} variant="outline">

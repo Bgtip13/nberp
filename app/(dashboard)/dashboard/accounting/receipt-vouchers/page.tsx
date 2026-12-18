@@ -1,13 +1,13 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { AccurateList, dateFilter, entityFilter } from '@/components/erp/accurate-list'
 import { useReceiptVouchers } from '@/lib/queries/receipt-vouchers'
+import { usePermission } from '@/components/providers/auth-provider'
+import { VoucherDialog } from '@/components/accounting/voucher-dialog'
 import { PermissionGuard } from '@/components/permission-guard'
-import { DollarSign, Calendar, Users } from 'lucide-react'
-import { formatDate, formatCurrency } from '@/lib/utils'
-import { ListSortControls } from '@/components/list-sort-controls'
-import { useMemo, useState } from 'react'
+import { formatDate, formatCurrency, formatNumber } from '@/lib/utils'
 
 export default function ReceiptVouchersPage() {
     return (
@@ -18,156 +18,53 @@ export default function ReceiptVouchersPage() {
 }
 
 function ReceiptVouchersContent() {
+    const searchParams = useSearchParams()
     const { data: vouchers, isLoading } = useReceiptVouchers()
-    const [sortBy, setSortBy] = useState('receipt_date')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
 
     const totalReceived = vouchers?.reduce((sum, v) => sum + v.amount, 0) || 0
 
-    const sortedVouchers = useMemo(() => {
-        const data = vouchers ? [...vouchers] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            receipt_date: (row) => new Date(row.receipt_date || row.created_at).getTime(),
-            voucher_number: (row) => String(row.voucher_number || ''),
-            amount: (row) => Number(row.amount || 0),
-            customer: (row) => String(row.customers?.name || ''),
-            method: (row) => String(row.payment_method || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.receipt_date
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [vouchers, sortBy, sortOrder])
+    const { hasPermission: canCreate } = usePermission('accounting.receipt_vouchers.create')
+    const [isNewOpen, setIsNewOpen] = useState(searchParams.get('new') === '1')
+    type Row = NonNullable<typeof vouchers>[number]
+    const rows = vouchers || []
+    const thisMonth = rows.filter(v => {
+        const d = new Date(v.receipt_date), now = new Date()
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+    }).length
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Bukti Penerimaan</h1>
-                    <p className="text-muted-foreground">Penerimaan dan alokasi dari pelanggan</p>
+        <>
+        <AccurateList<Row>
+            title="Bukti Penerimaan"
+            rows={rows}
+            loading={isLoading}
+            onNew={canCreate ? () => setIsNewOpen(true) : undefined}
+            newLabel="Bukti penerimaan baru"
+            queryKeys={[['receipt-vouchers']]}
+            exportName="Bukti_Penerimaan"
+            emptyText="Tidak ada bukti penerimaan"
+            search={v => `${v.voucher_number} ${(v as any).customers?.name || ''}`}
+            defaultSort={{ key: 'receipt_date', order: 'desc' }}
+            toolbarExtra={
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
+                    <span>Total diterima: <b className="tabular-nums text-slate-900">{formatCurrency(totalReceived)}</b></span>
+                    <span>Bulan ini: <b className="text-slate-900">{thisMonth}</b></span>
                 </div>
-            </div>
-
-            {/* Summary Cards */}
-            <div className="grid gap-4 md:grid-cols-3">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Bukti</CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{vouchers?.length || 0}</div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Diterima</CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{formatCurrency(totalReceived)}</div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Bulan Ini</CardTitle>
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {vouchers?.filter(v => {
-                                const vDate = new Date(v.receipt_date)
-                                const now = new Date()
-                                return vDate.getMonth() === now.getMonth() && vDate.getFullYear() === now.getFullYear()
-                            }).length || 0}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Vouchers List */}
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <div>
-                        <CardTitle className="text-base font-medium">Riwayat Penerimaan</CardTitle>
-                        <CardDescription>Semua penerimaan pelanggan beserta posting buku besar</CardDescription>
-                    </div>
-                    <ListSortControls
-                        sortBy={sortBy}
-                        sortOrder={sortOrder}
-                        onSortByChange={setSortBy}
-                        onSortOrderChange={setSortOrder}
-                        options={[
-                            { value: 'receipt_date', label: 'Tanggal Dibuat' },
-                            { value: 'voucher_number', label: 'No. Bukti' },
-                            { value: 'customer', label: 'Pelanggan' },
-                            { value: 'amount', label: 'Jumlah' },
-                            { value: 'method', label: 'Metode' },
-                        ]}
-                    />
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                        <div className="text-center py-8 text-muted-foreground">Memuat...</div>
-                    ) : sortedVouchers && sortedVouchers.length > 0 ? (
-                        <div className="space-y-4">
-                            {sortedVouchers.map((voucher: any) => (
-                                <div key={voucher.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-slate-50">
-                                    <div className="space-y-1">
-                                        <div className="flex items-center gap-3">
-                                            <span className="font-mono font-semibold">{voucher.voucher_number}</span>
-                                            <Badge variant="outline" className="bg-green-50 text-green-700">
-                                                {voucher.payment_method}
-                                            </Badge>
-                                            <Badge variant="outline" className="bg-primary/5 text-primary">
-                                                Terposting ke Buku Besar
-                                            </Badge>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Users className="h-4 w-4" />
-                                            <span>{voucher.customers?.name}</span>
-                                            <span>•</span>
-                                            <Calendar className="h-4 w-4" />
-                                            <span>{formatDate(voucher.receipt_date)}</span>
-                                        </div>
-                                    </div>
-                                    <div className="text-right">
-                                        <div className="text-lg font-bold text-green-600">{formatCurrency(voucher.amount)}</div>
-                                        {voucher.bank_accounts && (
-                                            <p className="text-sm text-muted-foreground">{voucher.bank_accounts.account_name}</p>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center py-8 text-muted-foreground">
-                            Tidak ada bukti penerimaan
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-
-            <Card className="bg-primary/5 border-primary/20">
-                <CardContent className="pt-6">
-                    <div className="flex items-start gap-3">
-                        <DollarSign className="h-5 w-5 text-primary mt-0.5" />
-                        <div>
-                            <h3 className="font-semibold text-primary">Posting Buku Besar Otomatis</h3>
-                            <p className="text-sm text-primary mt-1">
-                                Semua bukti penerimaan otomatis diposting ke Buku Besar. Debit: Bank/Kas | Kredit: Piutang Usaha
-                            </p>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
+            }
+            filters={[
+                dateFilter<Row>('Tanggal', v => v.receipt_date),
+                entityFilter<Row>('customer', 'Pelanggan', rows, v => (v as any).customer_id, v => (v as any).customers?.name),
+            ]}
+            columns={[
+                { key: 'voucher_number', label: 'Nomor #', width: 'w-44', render: v => v.voucher_number, sort: v => v.voucher_number || '' },
+                { key: 'receipt_date', label: 'Tanggal', width: 'w-32', render: v => formatDate(v.receipt_date), sort: v => new Date(v.receipt_date).getTime(), csv: v => formatDate(v.receipt_date) },
+                { key: 'customer', label: 'Pelanggan', render: v => (v as any).customers?.name || '-', sort: v => ((v as any).customers?.name || '').toLowerCase() },
+                { key: 'method', label: 'Metode', width: 'w-36', render: v => v.payment_method, sort: v => String(v.payment_method || '') },
+                { key: 'bank', label: 'Rekening', width: 'w-48', optional: true, render: v => (v as any).bank_accounts?.account_name || '', sort: v => (v as any).bank_accounts?.account_name || '' },
+                { key: 'amount', label: 'Jumlah', width: 'w-40', align: 'right', render: v => formatNumber(v.amount, 0), sort: v => Number(v.amount || 0), csv: v => v.amount },
+            ]}
+        />
+        <VoucherDialog kind="receipt" open={isNewOpen} onOpenChange={setIsNewOpen} initialPartyId={searchParams.get('customer') || undefined} />
+        </>
     )
 }

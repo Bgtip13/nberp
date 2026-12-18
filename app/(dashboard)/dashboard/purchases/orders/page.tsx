@@ -1,39 +1,17 @@
 'use client'
 
-import { formatCurrency } from '@/lib/utils'
-import { useMemo, useState } from 'react'
+import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
+import { formatNumber } from '@/lib/utils'
+import { useState } from 'react'
 import { usePurchaseOrders, useUpdatePOStatus, useDeletePurchaseOrder } from '@/lib/queries/purchase-orders'
 import { useGoodsReceipts } from '@/lib/queries/goods-receipts'
 import { createClient } from '@/lib/supabase/client'
 import { createPurchaseOrderPDF } from '@/lib/utils/export'
 import { PermissionGuard } from '@/components/permission-guard'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
-import { Plus, Check, X, Trash2, Send, Eye, Package, Download, Printer } from 'lucide-react'
-import Link from 'next/link'
+import { Check, X, Trash2, Send, Eye, Package, Download, Printer } from 'lucide-react'
 import { format } from 'date-fns'
-import { ListSortControls } from '@/components/list-sort-controls'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { getCompanyInfo } from '@/lib/company-info'
 import { id as idLocale } from 'date-fns/locale'
 import { statusLabel } from '@/lib/status-labels'
@@ -52,8 +30,6 @@ function PurchaseOrdersContent() {
     const updateStatus = useUpdatePOStatus()
     const deletePO = useDeletePurchaseOrder()
     const [orderToDelete, setOrderToDelete] = useState<{ id: string, number: string } | null>(null)
-    const [sortBy, setSortBy] = useState('po_date')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
     const supabase = createClient()
 
     const formatDate = (date: string | null) => {
@@ -153,27 +129,6 @@ function PurchaseOrdersContent() {
         window.open(url, '_blank', 'noopener,noreferrer')
     }
 
-    const getStatusBadge = (status: string) => {
-        switch (status) {
-            case 'DRAFT':
-                return <Badge variant="secondary">Draf</Badge>
-            case 'PENDING_APPROVAL':
-                return <Badge className="bg-yellow-500 hover:bg-yellow-600">Menunggu</Badge>
-            case 'APPROVED':
-                return <Badge className="bg-primary/50 hover:bg-primary">Disetujui</Badge>
-            case 'SENT_TO_VENDOR':
-                return <Badge className="bg-primary/50 hover:bg-primary">Terkirim</Badge>
-            case 'PARTIALLY_RECEIVED':
-                return <Badge className="bg-primary/50 hover:bg-primary">Sebagian</Badge>
-            case 'RECEIVED':
-                return <Badge className="bg-green-500 hover:bg-green-600">Diterima</Badge>
-            case 'CANCELLED':
-                return <Badge variant="destructive">Dibatalkan</Badge>
-            default:
-                return <Badge variant="outline">{statusLabel(status)}</Badge>
-        }
-    }
-
     const handleStatusChange = async (id: string, newStatus: string) => {
         try {
             await updateStatus.mutateAsync({ id, status: newStatus })
@@ -205,235 +160,68 @@ function PurchaseOrdersContent() {
 
     const grnOrderIds = new Set((grns || []).map((grn: any) => grn.po_id).filter(Boolean))
 
-    const sortOrders = useMemo(() => {
-        const sorters: Record<string, (row: any) => string | number> = {
-            po_date: (row) => new Date(row.po_date || row.created_at).getTime(),
-            expected_delivery_date: (row) => row.expected_delivery_date ? new Date(row.expected_delivery_date).getTime() : 0,
-            po_number: (row) => String(row.po_number || ''),
-            total_amount: (row) => Number(row.total_amount || 0),
-            status: (row) => String(row.status || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.po_date
-        return (list?: any[]) => {
-            const data = list ? [...list] : []
-            data.sort((a, b) => {
-                const av = getValue(a)
-                const bv = getValue(b)
-                if (av < bv) return sortOrder === 'asc' ? -1 : 1
-                if (av > bv) return sortOrder === 'asc' ? 1 : -1
-                return 0
-            })
-            return data
-        }
-    }, [sortBy, sortOrder])
-
     if (isLoading) {
         return <div className="flex items-center justify-center h-64">Memuat...</div>
     }
 
-    const draftOrders = sortOrders(allOrders?.filter(o => o.status === 'DRAFT'))
-    const pendingOrders = sortOrders(allOrders?.filter(o => o.status === 'PENDING_APPROVAL'))
-    const approvedOrders = sortOrders(allOrders?.filter(o => ['APPROVED', 'SENT_TO_VENDOR'].includes(o.status)))
-    const receivedOrders = sortOrders(allOrders?.filter(o => ['PARTIALLY_RECEIVED', 'RECEIVED'].includes(o.status)))
-    const sortedAllOrders = sortOrders(allOrders)
+    type Row = NonNullable<typeof allOrders>[number]
+    const rows = allOrders || []
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Pesanan Pembelian</h1>
-                    <p className="text-muted-foreground">Kelola hubungan dan pesanan dengan pemasok Anda.</p>
-                </div>
-                <Link href="/dashboard/purchases/orders/new">
-                    <Button>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Pesanan Baru
-                    </Button>
-                </Link>
-            </div>
-
-            <Tabs defaultValue="all" className="space-y-4">
-                <div className="flex justify-end">
-                    <ListSortControls
-                        sortBy={sortBy}
-                        sortOrder={sortOrder}
-                        onSortByChange={setSortBy}
-                        onSortOrderChange={setSortOrder}
-                        options={[
-                            { value: 'po_date', label: 'Tanggal Dibuat' },
-                            { value: 'po_number', label: 'No. PO' },
-                            { value: 'expected_delivery_date', label: 'Perkiraan Tiba' },
-                            { value: 'total_amount', label: 'Jumlah' },
-                            { value: 'status', label: 'Status' },
-                        ]}
-                    />
-                </div>
-                <TabsList>
-                    <TabsTrigger value="all">Semua ({allOrders?.length || 0})</TabsTrigger>
-                    <TabsTrigger value="draft">Draf ({draftOrders?.length || 0})</TabsTrigger>
-                    <TabsTrigger value="pending">Menunggu ({pendingOrders?.length || 0})</TabsTrigger>
-                    <TabsTrigger value="approved">Disetujui ({approvedOrders?.length || 0})</TabsTrigger>
-                    <TabsTrigger value="received">Diterima ({receivedOrders?.length || 0})</TabsTrigger>
-                </TabsList>
-
-                {['all', 'draft', 'pending', 'approved', 'received'].map(tab => {
-                    const orders =
-                        tab === 'all' ? sortedAllOrders :
-                            tab === 'draft' ? draftOrders :
-                                tab === 'pending' ? pendingOrders :
-                                    tab === 'approved' ? approvedOrders :
-                                        receivedOrders
-
-                    return (
-                        <TabsContent key={tab} value={tab}>
-                            <Card>
-                                <CardContent className="p-0">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>No. PO</TableHead>
-                                                <TableHead>Pemasok</TableHead>
-                                                <TableHead>Tanggal</TableHead>
-                                                <TableHead>Perkiraan Tiba</TableHead>
-                                                <TableHead className="text-right">Jumlah</TableHead>
-                                                <TableHead>Status</TableHead>
-                                                <TableHead className="text-right">Aksi</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {orders?.length === 0 ? (
-                                                <TableRow>
-                                                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                                                        Pesanan pembelian tidak ditemukan
-                                                    </TableCell>
-                                                </TableRow>
-                                            ) : (
-                                                orders?.map((order) => (
-                                                    <TableRow key={order.id}>
-                                                        <TableCell className="font-medium">
-                                                            {order.po_number}
-                                                        </TableCell>
-                                                        <TableCell>{order.vendors?.name}</TableCell>
-                                                        <TableCell>
-                                                            {format(new Date(order.po_date), 'dd MMM yyyy', { locale: idLocale })}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            {order.expected_delivery_date
-                                                                ? format(new Date(order.expected_delivery_date), 'dd MMM yyyy', { locale: idLocale })
-                                                                : '-'
-                                                            }
-                                                        </TableCell>
-                                                        <TableCell className="text-right font-semibold">
-                                                            {formatCurrency(order.total_amount)}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            {getStatusBadge(order.status)}
-                                                        </TableCell>
-                                                        <TableCell className="text-right">
-                                                            <div className="flex flex-wrap justify-end gap-2">
-                                                                <Button asChild variant="outline" size="sm">
-                                                                    <Link href={`/dashboard/purchases/orders/${order.id}`}>
-                                                                        <Eye className="mr-2 h-4 w-4" />
-                                                                        Lihat
-                                                                    </Link>
-                                                                </Button>
-                                                                <Button variant="outline" size="sm" onClick={() => handlePrint(order.id)}>
-                                                                    <Printer className="mr-2 h-4 w-4" />
-                                                                    Cetak
-                                                                </Button>
-                                                                <Button variant="outline" size="sm" onClick={() => handleDownload(order.id)}>
-                                                                    <Download className="mr-2 h-4 w-4" />
-                                                                    PDF
-                                                                </Button>
-
-                                                                {order.status === 'DRAFT' && (
-                                                                    <>
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            size="sm"
-                                                                            onClick={() => handleStatusChange(order.id, 'PENDING_APPROVAL')}
-                                                                        >
-                                                                            <Send className="mr-2 h-4 w-4" />
-                                                                            Kirim
-                                                                        </Button>
-                                                                        <Button
-                                                                            variant="destructive"
-                                                                            size="sm"
-                                                                            onClick={() => setOrderToDelete({ id: order.id, number: order.po_number })}
-                                                                        >
-                                                                            <Trash2 className="mr-2 h-4 w-4" />
-                                                                            Hapus
-                                                                        </Button>
-                                                                    </>
-                                                                )}
-
-                                                                {order.status === 'PENDING_APPROVAL' && (
-                                                                    <>
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            size="sm"
-                                                                            onClick={() => handleStatusChange(order.id, 'APPROVED')}
-                                                                        >
-                                                                            <Check className="mr-2 h-4 w-4" />
-                                                                            Setujui
-                                                                        </Button>
-                                                                        <Button
-                                                                            variant="destructive"
-                                                                            size="sm"
-                                                                            onClick={() => handleStatusChange(order.id, 'CANCELLED')}
-                                                                        >
-                                                                            <X className="mr-2 h-4 w-4" />
-                                                                            Batal
-                                                                        </Button>
-                                                                    </>
-                                                                )}
-
-                                                                {order.status === 'APPROVED' && (
-                                                                    <Button
-                                                                        variant="outline"
-                                                                        size="sm"
-                                                                        onClick={() => handleStatusChange(order.id, 'SENT_TO_VENDOR')}
-                                                                    >
-                                                                        <Send className="mr-2 h-4 w-4" />
-                                                                        Terkirim
-                                                                    </Button>
-                                                                )}
-                                                                {(() => {
-                                                                    const canReceive = ['APPROVED', 'SENT_TO_VENDOR', 'PARTIALLY_RECEIVED'].includes(order.status)
-                                                                    const isDisabled = !canReceive || grnOrderIds.has(order.id)
-                                                                    const title = grnOrderIds.has(order.id)
-                                                                        ? 'GRN already created for this order'
-                                                                        : !canReceive
-                                                                            ? 'Receive is available after approval'
-                                                                            : undefined
-
-                                                                    return isDisabled ? (
-                                                                        <Button variant="outline" size="sm" disabled title={title}>
-                                                                            <Package className="mr-2 h-4 w-4" />
-                                                                            Terima
-                                                                        </Button>
-                                                                    ) : (
-                                                                        <Button asChild variant="outline" size="sm">
-                                                                            <Link href={`/dashboard/purchases/grn/new?po=${order.id}`}>
-                                                                                <Package className="mr-2 h-4 w-4" />
-                                                                                Terima
-                                                                            </Link>
-                                                                        </Button>
-                                                                    )
-                                                                })()}
-                                                            </div>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))
-                                            )}
-                                        </TableBody>
-                                    </Table>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                    )
-                })}
-            </Tabs>
+        <>
+            <AccurateList<Row>
+                title="Pesanan Pembelian"
+                rows={rows}
+                newHref="/dashboard/purchases/orders/new"
+                newLabel="Pesanan baru"
+                queryKeys={[['purchase-orders']]}
+                exportName="Pesanan_Pembelian"
+                emptyText="Pesanan pembelian tidak ditemukan"
+                rowHref={o => `/dashboard/purchases/orders/${o.id}`}
+                search={o => `${o.po_number} ${o.vendors?.name || ''}`}
+                defaultSort={{ key: 'po_date', order: 'desc' }}
+                filters={[
+                    dateFilter<Row>('Tanggal', o => o.po_date),
+                    entityFilter<Row>('vendor', 'Pemasok', rows, o => (o as any).vendor_id, o => o.vendors?.name),
+                    fieldFilter<Row>('status', 'Status', ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'SENT_TO_VENDOR', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED'], o => o.status),
+                ]}
+                columns={[
+                    { key: 'po_number', label: 'Nomor #', width: 'w-44', render: o => o.po_number, sort: o => o.po_number || '' },
+                    { key: 'po_date', label: 'Tanggal', width: 'w-32', render: o => formatDate(o.po_date), sort: o => new Date(o.po_date || o.created_at).getTime(), csv: o => formatDate(o.po_date) },
+                    { key: 'vendor', label: 'Pemasok', render: o => o.vendors?.name || '-', sort: o => (o.vendors?.name || '').toLowerCase() },
+                    { key: 'eta', label: 'Perkiraan Tiba', width: 'w-36', optional: true, render: o => formatDate(o.expected_delivery_date), sort: o => (o.expected_delivery_date ? new Date(o.expected_delivery_date).getTime() : 0), csv: o => formatDate(o.expected_delivery_date) },
+                    { key: 'status', label: 'Status', width: 'w-44', render: o => <StatusBy status={o.status} />, sort: o => statusLabel(o.status), csv: o => statusLabel(o.status) },
+                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: o => formatNumber(o.total_amount, 0), sort: o => Number(o.total_amount || 0), csv: o => o.total_amount },
+                ]}
+                rowActions={o => {
+                    const canReceive = ['APPROVED', 'SENT_TO_VENDOR', 'PARTIALLY_RECEIVED'].includes(o.status)
+                    const hasGrn = grnOrderIds.has(o.id)
+                    const items: AccAction[] = [
+                        { label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/purchases/orders/${o.id}` },
+                        { label: 'Cetak', icon: <Printer className="h-4 w-4" />, onClick: () => handlePrint(o.id) },
+                        { label: 'Unduh PDF', icon: <Download className="h-4 w-4" />, onClick: () => handleDownload(o.id) },
+                    ]
+                    if (o.status === 'DRAFT') {
+                        items.push({ label: 'Kirim untuk persetujuan', icon: <Send className="h-4 w-4" />, onClick: () => handleStatusChange(o.id, 'PENDING_APPROVAL') })
+                        items.push({ label: 'Hapus', icon: <Trash2 className="h-4 w-4" />, danger: true, onClick: () => setOrderToDelete({ id: o.id, number: o.po_number }) })
+                    }
+                    if (o.status === 'PENDING_APPROVAL') {
+                        items.push({ label: 'Setujui', icon: <Check className="h-4 w-4" />, onClick: () => handleStatusChange(o.id, 'APPROVED') })
+                        items.push({ label: 'Batalkan', icon: <X className="h-4 w-4" />, danger: true, onClick: () => handleStatusChange(o.id, 'CANCELLED') })
+                    }
+                    if (o.status === 'APPROVED') {
+                        items.push({ label: 'Tandai terkirim ke pemasok', icon: <Send className="h-4 w-4" />, onClick: () => handleStatusChange(o.id, 'SENT_TO_VENDOR') })
+                    }
+                    items.push({
+                        label: 'Terima barang (GRN)',
+                        icon: <Package className="h-4 w-4" />,
+                        href: `/dashboard/purchases/grn/new?po=${o.id}`,
+                        disabled: !canReceive || hasGrn,
+                        title: hasGrn ? 'GRN sudah dibuat untuk pesanan ini' : !canReceive ? 'Penerimaan tersedia setelah disetujui' : undefined,
+                    })
+                    return items
+                }}
+            />
 
             <AlertDialog open={!!orderToDelete} onOpenChange={(open) => !open && setOrderToDelete(null)}>
                 <AlertDialogContent>
@@ -455,6 +243,6 @@ function PurchaseOrdersContent() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </>
     )
 }

@@ -1,36 +1,19 @@
 'use client'
 
-import { formatCurrency } from '@/lib/utils'
-import { useState, useEffect } from 'react'
-import { useLocation } from '@/components/providers/location-provider'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { AlertCircle, FileText, NotebookPen, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { DocTabs, SideTabs, SplitSave, TotalBox } from '@/components/erp/accurate-ui'
+import { Combobox } from '@/components/erp/combobox'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useLocation } from '@/components/providers/location-provider'
 import { useLocations } from '@/lib/queries/locations'
 import { useLocationStock } from '@/lib/queries/inventory'
 import { useCreateAdjustment } from '@/lib/queries/stock-adjustments'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { toast } from 'sonner'
-import { ArrowLeft, Plus, Trash2, AlertCircle, TrendingDown, TrendingUp, Info } from 'lucide-react'
-import Link from 'next/link'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { formatCurrency, formatNumber } from '@/lib/utils'
 
 type AdjustmentItem = {
     id: string
@@ -59,9 +42,7 @@ export default function NewStockAdjustmentPage() {
     const [reason, setReason] = useState('')
     const [items, setItems] = useState<AdjustmentItem[]>([])
 
-    const [selectedProductId, setSelectedProductId] = useState('')
-    const [physicalQuantity, setPhysicalQuantity] = useState('')
-    const [itemNotes, setItemNotes] = useState('')
+    const [section, setSection] = useState<'rincian' | 'catatan'>('rincian')
 
     const { data: locations } = useLocations()
     const { data: locationStock } = useLocationStock(locationId)
@@ -71,45 +52,36 @@ export default function NewStockAdjustmentPage() {
         !items.some(item => item.product_id === stock.product_id)
     )
 
-    const handleAddItem = () => {
-        if (!selectedProductId || physicalQuantity === '') {
-            toast.error('Kesalahan', {
-                description: 'Pilih produk dan isi kuantitas fisik',
-            })
-            return
-        }
-
-        const stock = locationStock?.find(s => s.product_id === selectedProductId)
+    // Barang ditambah dengan hitung fisik = stok sistem (selisih 0); ubah angka fisik langsung di tabel
+    const addProduct = (productId: string) => {
+        const stock = locationStock?.find(x => x.product_id === productId)
         if (!stock) return
-
-        const physical = Number(physicalQuantity)
-        const system = stock.quantity_on_hand
-        const diff = physical - system
-
-        const newItem: AdjustmentItem = {
+        setItems(prev => prev.some(i => i.product_id === productId) ? prev : [...prev, {
             id: Math.random().toString(),
-            product_id: selectedProductId,
+            product_id: productId,
             product_name: stock.products.name,
             product_sku: stock.products.sku,
-            system_quantity: system,
-            physical_quantity: physical,
-            difference: diff,
+            system_quantity: stock.quantity_on_hand,
+            physical_quantity: stock.quantity_on_hand,
+            difference: 0,
             unit_cost: stock.average_cost,
-            notes: itemNotes,
-        }
+            notes: '',
+        }])
+    }
 
-        setItems([...items, newItem])
-        setSelectedProductId('')
-        setPhysicalQuantity('')
-        setItemNotes('')
+    const updateItem = (id: string, patch: { physical_quantity?: number; notes?: string }) => {
+        setItems(prev => prev.map(it => {
+            if (it.id !== id) return it
+            const next = { ...it, ...patch }
+            return { ...next, difference: next.physical_quantity - next.system_quantity }
+        }))
     }
 
     const handleRemoveItem = (id: string) => {
         setItems(items.filter(item => item.id !== id))
     }
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
+    const handleSubmit = async () => {
 
         if (!locationId || !adjustmentType || !reason) {
             toast.error('Kesalahan', {
@@ -122,6 +94,10 @@ export default function NewStockAdjustmentPage() {
             toast.error('Kesalahan', {
                 description: 'Tambahkan minimal satu barang',
             })
+            return
+        }
+        if (items.some(it => !(it.physical_quantity >= 0))) {
+            toast.error('Kesalahan', { description: 'Hitung fisik tidak boleh negatif' })
             return
         }
 
@@ -155,290 +131,179 @@ export default function NewStockAdjustmentPage() {
     const totalDifference = items.reduce((sum, item) => sum + item.difference, 0)
     const totalValueDifference = items.reduce((sum, item) => sum + (item.difference * item.unit_cost), 0)
 
+    const productOptions = useMemo(() => (availableProducts || []).map(st => ({
+        value: st.product_id,
+        label: st.products.name,
+        right: st.products.sku,
+        sub: `Stok sistem: ${formatNumber(st.quantity_on_hand)}`,
+        keywords: `${st.products.name} ${st.products.sku}`,
+    })), [availableProducts])
+
+    const lbl = 'text-[15px] text-slate-700'
+    const req = <span className="ml-1 text-red-500">*</span>
+    const inputCls = 'h-10 rounded border-slate-300 bg-white text-[15px] shadow-none'
+    const listHref = '/dashboard/inventory/adjustments'
+    const canSave = !!locationId && !!adjustmentType && !!reason && items.length > 0 && !createAdjustment.isPending
+
     return (
-        <div className="space-y-6">
-            <div className="flex items-center gap-4">
-                <Link href="/dashboard/inventory/adjustments">
-                    <Button variant="ghost" size="sm" className="h-8">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Kembali
-                    </Button>
-                </Link>
-                <div>
-                    <h2 className="text-3xl font-bold text-slate-900">Penyesuaian Stok Baru</h2>
-                    <p className="text-slate-500">Catat selisih atau kerusakan pada persediaan.</p>
+        <div className="-m-3 flex min-h-[calc(100vh-5.25rem)] flex-col bg-white sm:-m-5">
+            <DocTabs listHref={listHref} closeHref={listHref} title="Data Baru" />
+
+            <div className="grid shrink-0 items-start gap-x-8 gap-y-3 border-b border-slate-200 px-4 py-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]">
+                <div className="space-y-3">
+                    <div className="grid grid-cols-[8rem_1fr] items-center gap-2">
+                        <span className={lbl}>Jenis{req}</span>
+                        <Select value={adjustmentType} onValueChange={setAdjustmentType}>
+                            <SelectTrigger className="h-10"><SelectValue placeholder="Kategori alasan" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="CYCLE_COUNT">Stok Opname</SelectItem>
+                                <SelectItem value="DAMAGE">Rusak (Stok Keluar)</SelectItem>
+                                <SelectItem value="EXPIRY">Kedaluwarsa (Pemusnahan)</SelectItem>
+                                <SelectItem value="LOSS">Hilang/Dicuri</SelectItem>
+                                <SelectItem value="FOUND">Stok Ditemukan (Stok Masuk)</SelectItem>
+                                <SelectItem value="OTHER">Penyesuaian Lainnya</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid grid-cols-[8rem_1fr] items-center gap-2">
+                        <span className={lbl}>Tanggal Efektif{req}</span>
+                        <Input className={inputCls + ' max-w-[14rem]'} type="date" value={adjustmentDate} onChange={e => setAdjustmentDate(e.target.value)} required />
+                    </div>
+                    {!defaultLocationId && (
+                        <div className="grid grid-cols-[8rem_1fr] items-center gap-2">
+                            <span className={lbl}>Lokasi{req}</span>
+                            <div>
+                                <Select value={locationId} onValueChange={v => { setLocationId(v); setItems([]) }}>
+                                    <SelectTrigger className="h-10"><SelectValue placeholder="Pilih lokasi yang disesuaikan" /></SelectTrigger>
+                                    <SelectContent>
+                                        {locations?.map(l => <SelectItem key={l.id} value={l.id}>{l.name} ({l.code})</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                {!locations?.length && <p className="mt-1 text-xs text-red-600">Belum ada gudang aktif. Jalankan patch 011 di Supabase.</p>}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="space-y-3">
+                    <div className="grid grid-cols-[7rem_1fr] items-center gap-2">
+                        <span className={lbl}>No #{req}</span>
+                        <Input className={inputCls + ' bg-slate-100 font-mono'} readOnly tabIndex={-1} value="(Otomatis)" />
+                    </div>
+                    <div className="grid grid-cols-[7rem_1fr] items-start gap-2">
+                        <span className={lbl + ' pt-2'}>Alasan{req}</span>
+                        <Textarea rows={2} value={reason} onChange={e => setReason(e.target.value)} placeholder="Jelaskan penyebab penyesuaian ini untuk keperluan audit..." className="text-[15px]" />
+                    </div>
+                </div>
+
+                <div className="flex flex-col items-end gap-2">
+                    <SplitSave
+                        title="Kirim ke antrean persetujuan"
+                        saving={createAdjustment.isPending}
+                        disabled={!canSave}
+                        onSave={handleSubmit}
+                        items={[{ label: 'Kirim ke Antrean Persetujuan', onClick: handleSubmit, disabled: !canSave }]}
+                    />
                 </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Adjustment Details */}
-                <Card>
-                    <CardHeader className="bg-slate-50/50 border-b">
-                        <CardTitle className="text-lg">Informasi Penyesuaian</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4 pt-6">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className={locationId ? 'hidden' : 'space-y-2'}>
-                                <Label htmlFor="location" className="text-slate-700 font-bold">Lokasi Tujuan *</Label>
-                                <Select value={locationId} onValueChange={setLocationId}>
-                                    <SelectTrigger className="h-11">
-                                        <SelectValue placeholder="Pilih lokasi yang disesuaikan" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {locations?.map((location) => (
-                                            <SelectItem key={location.id} value={location.id}>
-                                                {location.name} ({location.code})
-                                            </SelectItem>
+            <div className="flex min-h-0 flex-1 bg-slate-50 px-3 pt-3">
+                <SideTabs
+                    value={section}
+                    onChange={setSection}
+                    items={[
+                        { id: 'rincian', title: 'Rincian Barang', icon: <FileText className="h-5 w-5" /> },
+                        { id: 'catatan', title: 'Catatan', icon: <NotebookPen className="h-5 w-5" /> },
+                    ]}
+                />
+                <div className="flex min-w-0 flex-1 flex-col rounded border border-slate-300 bg-white">
+                    {section === 'rincian' && (
+                        <>
+                            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
+                                <span className="text-[13px] text-slate-500">{items.length ? `${items.length} baris` : ''}</span>
+                                <h2 className="text-xl text-slate-800">Rincian Barang{req}</h2>
+                            </div>
+                            <div className="acc-scroll min-h-0 flex-1 overflow-auto">
+                                <table className="w-full min-w-[860px] border-collapse text-[15px]">
+                                    <thead>
+                                        <tr className="bg-[var(--acc-head)] text-[13px] text-white">
+                                            <th className="w-10 px-2 py-2.5" />
+                                            <th className="px-3 py-2.5 text-left font-semibold">Nama Barang &amp; Jasa</th>
+                                            <th className="w-32 px-3 py-2.5 text-left font-semibold">Kode #</th>
+                                            <th className="w-28 px-3 py-2.5 text-right font-semibold">Sistem</th>
+                                            <th className="w-32 px-3 py-2.5 text-right font-semibold">Hitung Fisik</th>
+                                            <th className="w-28 px-3 py-2.5 text-right font-semibold">Selisih</th>
+                                            <th className="w-36 px-3 py-2.5 text-right font-semibold">Dampak Nilai</th>
+                                            <th className="w-48 px-3 py-2.5 text-left font-semibold">Catatan</th>
+                                            <th className="w-12 px-2 py-2.5" />
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {items.length === 0 && (
+                                            <tr><td colSpan={9} className="h-24 text-center text-slate-500">
+                                                {!locationId ? 'Pilih lokasi terlebih dahulu.' : locationStock?.length === 0 ? 'Tidak ada data persediaan untuk lokasi ini.' : 'Belum ada data. Pilih barang pada baris di bawah.'}
+                                            </td></tr>
+                                        )}
+                                        {items.map((it, i) => (
+                                            <tr key={it.id} className="border-b border-slate-200 hover:bg-[var(--acc-row-hover)]">
+                                                <td className="px-2 py-2 text-center text-xs text-slate-400">{i + 1}</td>
+                                                <td className="px-3 py-2">{it.product_name}</td>
+                                                <td className="px-3 py-2 text-slate-600">{it.product_sku}</td>
+                                                <td className="px-3 py-2 text-right tabular-nums text-slate-500">{formatNumber(it.system_quantity)}</td>
+                                                <td className="px-3 py-1.5"><Input type="number" step="0.001" min={0} className="h-8 text-right" value={it.physical_quantity} onChange={e => updateItem(it.id, { physical_quantity: Number(e.target.value) })} /></td>
+                                                <td className={`px-3 py-2 text-right font-semibold tabular-nums ${it.difference > 0 ? 'text-emerald-700' : it.difference < 0 ? 'text-red-600' : 'text-slate-500'}`}>
+                                                    {it.difference > 0 && '+'}{formatNumber(it.difference)}
+                                                </td>
+                                                <td className={`px-3 py-2 text-right tabular-nums ${it.difference > 0 ? 'text-emerald-700' : it.difference < 0 ? 'text-red-600' : 'text-slate-500'}`}>
+                                                    {it.difference > 0 && '+'}{formatNumber(it.difference * it.unit_cost, 0)}
+                                                </td>
+                                                <td className="px-3 py-1.5"><Input className="h-8" value={it.notes || ''} onChange={e => updateItem(it.id, { notes: e.target.value })} placeholder="Opsional" /></td>
+                                                <td className="px-2 py-2 text-center">
+                                                    <button type="button" aria-label="Hapus baris" onClick={() => handleRemoveItem(it.id)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                                                </td>
+                                            </tr>
                                         ))}
-                                    </SelectContent>
-                                </Select>
-                                {!locations?.length && (
-                                    <p className="text-xs text-red-600">Belum ada gudang aktif. Jalankan patch 011 di Supabase.</p>
-                                )}
+                                        {locationId && (
+                                            <tr className="bg-slate-50">
+                                                <td className="px-2 py-2" />
+                                                <td className="px-3 py-2" colSpan={8}>
+                                                    <Combobox options={productOptions} onChange={id => addProduct(id)} clearOnSelect className="[&>div:first-child]:h-9"
+                                                        placeholder="Cari/Pilih Barang & Jasa untuk menambah baris..."
+                                                        emptyText={locationStock?.length === 0 ? 'Tidak ada data persediaan untuk lokasi ini' : 'Semua produk sudah ditambahkan'} />
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
                             </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="adjustment_type" className="text-slate-700 font-bold">Jenis Penyesuaian *</Label>
-                                <Select value={adjustmentType} onValueChange={setAdjustmentType}>
-                                    <SelectTrigger className="h-11">
-                                        <SelectValue placeholder="Kategori alasan" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="CYCLE_COUNT">Stok Opname</SelectItem>
-                                        <SelectItem value="DAMAGE">Rusak (Stok Keluar)</SelectItem>
-                                        <SelectItem value="EXPIRY">Kedaluwarsa (Pemusnahan)</SelectItem>
-                                        <SelectItem value="LOSS">Hilang/Dicuri</SelectItem>
-                                        <SelectItem value="FOUND">Stok Ditemukan (Stok Masuk)</SelectItem>
-                                        <SelectItem value="OTHER">Penyesuaian Lainnya</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="adjustment_date" className="text-slate-700 font-bold">Tanggal Efektif *</Label>
-                                <Input
-                                    id="adjustment_date"
-                                    type="date"
-                                    className="h-11"
-                                    value={adjustmentDate}
-                                    onChange={(e) => setAdjustmentDate(e.target.value)}
-                                    required
-                                />
-                            </div>
+                        </>
+                    )}
+                    {section === 'catatan' && (
+                        <div className="space-y-2 p-5 text-[15px] text-slate-600">
+                            <h2 className="text-xl text-slate-800">Catatan</h2>
+                            <p>Catatan per barang diisi pada kolom Catatan di tabel rincian. Alasan penyesuaian diisi pada kolom Alasan di bagian atas form.</p>
                         </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="reason" className="text-slate-700 font-bold">Alasan Lengkap *</Label>
-                            <Textarea
-                                id="reason"
-                                value={reason}
-                                onChange={(e) => setReason(e.target.value)}
-                                placeholder="Jelaskan penyebab penyesuaian ini untuk keperluan audit..."
-                                rows={3}
-                                required
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Add Items */}
-                {locationId && (
-                    <Card className="border-amber-100 bg-amber-50/10">
-                        <CardHeader className="bg-amber-50/30 border-b border-amber-100">
-                            <CardTitle className="text-lg text-amber-900">Tambah Selisih</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-6">
-                            {!availableProducts || availableProducts.length === 0 ? (
-                                <Alert className="bg-slate-50 border-slate-200">
-                                    <Info className="h-4 w-4 text-slate-600" />
-                                    <AlertDescription className="text-slate-600">
-                                        {locationStock?.length === 0
-                                            ? 'Tidak ada data persediaan untuk lokasi ini.'
-                                            : 'Semua produk yang tersedia sudah ditambahkan ke daftar.'}
-                                    </AlertDescription>
-                                </Alert>
-                            ) : (
-                                <>
-                                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                                        <div className="space-y-2 md:col-span-5">
-                                            <Label htmlFor="product" className="text-slate-700 font-bold">Pilih Produk</Label>
-                                            <Select value={selectedProductId} onValueChange={setSelectedProductId}>
-                                                <SelectTrigger className="h-11 bg-white">
-                                                    <SelectValue placeholder="Pilih produk..." />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {availableProducts?.map((stock) => (
-                                                        <SelectItem key={stock.product_id} value={stock.product_id}>
-                                                            {stock.products.name} - Sistem: {stock.quantity_on_hand}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="physical_qty" className="text-slate-700 font-bold">Hitung Fisik</Label>
-                                            <Input
-                                                id="physical_qty"
-                                                type="number"
-                                                step="0.001"
-                                                className="h-11 bg-white"
-                                                value={physicalQuantity}
-                                                onChange={(e) => setPhysicalQuantity(e.target.value)}
-                                                placeholder="0.00"
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2 md:col-span-4">
-                                            <Label htmlFor="item_notes" className="text-slate-700 font-bold">Catatan Baris (Opsional)</Label>
-                                            <Input
-                                                id="item_notes"
-                                                className="h-11 bg-white"
-                                                value={itemNotes}
-                                                onChange={(e) => setItemNotes(e.target.value)}
-                                                placeholder="mis. Batch # kedaluwarsa"
-                                            />
-                                        </div>
-
-                                        <div className="md:col-span-1">
-                                            <Button type="button" onClick={handleAddItem} className="h-11 w-full bg-slate-900 hover:bg-slate-800">
-                                                <Plus className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-
-                                    {selectedProductId && (
-                                        <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-900 text-white text-sm">
-                                            <div className="flex items-center gap-1 opacity-70">
-                                                <TrendingDown className="h-3.5 w-3.5" /> Kuantitas Sistem:
-                                                <span className="font-mono">{locationStock?.find(s => s.product_id === selectedProductId)?.quantity_on_hand || 0}</span>
-                                            </div>
-                                            {physicalQuantity && (
-                                                <div className="flex items-center gap-1 font-bold">
-                                                    {Number(physicalQuantity) - (locationStock?.find(s => s.product_id === selectedProductId)?.quantity_on_hand || 0) >= 0
-                                                        ? <TrendingUp className="h-3.5 w-3.5 text-green-400" />
-                                                        : <TrendingDown className="h-3.5 w-3.5 text-red-400" />
-                                                    }
-                                                    Selisih Terhitung:
-                                                    <span className={Number(physicalQuantity) - (locationStock?.find(s => s.product_id === selectedProductId)?.quantity_on_hand || 0) >= 0 ? 'text-green-400' : 'text-red-400'}>
-                                                        {(Number(physicalQuantity) - (locationStock?.find(s => s.product_id === selectedProductId)?.quantity_on_hand || 0)).toFixed(2)}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </>
-                            )}
-                        </CardContent>
-                    </Card>
-                )}
-
-                {/* Items List */}
-                {items.length > 0 && (
-                    <Card className="shadow-lg border-2">
-                        <CardHeader className="bg-slate-50/80 border-b">
-                            <CardTitle className="text-lg">Analisis Dampak Penyesuaian</CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader className="bg-slate-100/50">
-                                        <TableRow>
-                                            <TableHead className="font-bold">Produk</TableHead>
-                                            <TableHead className="text-right font-bold">Sistem</TableHead>
-                                            <TableHead className="text-right font-bold">Fisik</TableHead>
-                                            <TableHead className="text-right font-bold">Selisih</TableHead>
-                                            <TableHead className="text-right font-bold">Dampak Nilai</TableHead>
-                                            <TableHead className="text-right font-bold">Aksi</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {items.map((item) => (
-                                            <TableRow key={item.id} className="hover:bg-slate-50/30">
-                                                <TableCell>
-                                                    <div>
-                                                        <div className="font-bold text-slate-900">{item.product_name}</div>
-                                                        <div className="text-xs text-slate-500 font-mono">{item.product_sku}</div>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="text-right text-slate-500">
-                                                    {item.system_quantity.toLocaleString('id-ID')}
-                                                </TableCell>
-                                                <TableCell className="text-right font-medium">
-                                                    {item.physical_quantity.toLocaleString('id-ID')}
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    <span className={`inline-flex items-center font-bold font-mono text-sm px-2 py-0.5 rounded ${item.difference >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                                        {item.difference > 0 && '+'}{item.difference.toLocaleString('id-ID')}
-                                                    </span>
-                                                </TableCell>
-                                                <TableCell className="text-right font-bold text-slate-900">
-                                                    <span className={item.difference >= 0 ? 'text-green-600' : 'text-red-600'}>
-                                                        {item.difference > 0 && '+'}{formatCurrency((item.difference * item.unit_cost))}
-                                                    </span>
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-8 hover:bg-red-50 hover:text-red-600"
-                                                        onClick={() => handleRemoveItem(item.id)}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                        <TableRow className="bg-slate-900 text-white hover:bg-slate-900 text-lg">
-                                            <TableCell colSpan={3} className="font-bold">TOTAL DAMPAK PERSEDIAAN</TableCell>
-                                            <TableCell className="text-right font-bold font-mono">
-                                                <span className={totalDifference >= 0 ? 'text-green-400' : 'text-red-400'}>
-                                                    {totalDifference > 0 && '+'}{totalDifference.toLocaleString('id-ID')}
-                                                </span>
-                                            </TableCell>
-                                            <TableCell className="text-right font-bold font-mono">
-                                                <span className={totalValueDifference >= 0 ? 'text-green-400' : 'text-red-400'}>
-                                                    {totalValueDifference > 0 && '+'}{formatCurrency(totalValueDifference)}
-                                                </span>
-                                            </TableCell>
-                                            <TableCell></TableCell>
-                                        </TableRow>
-                                    </TableBody>
-                                </Table>
-                            </div>
-
-                            {Math.abs(totalValueDifference) > 10000 && (
-                                <div className="px-6 py-4">
-                                    <Alert variant="destructive" className="border-2 border-red-200">
-                                        <AlertCircle className="h-4 w-4" />
-                                        <AlertDescription className="font-bold">
-                                            Penyesuaian bernilai besar terdeteksi (Dampak: {formatCurrency(Math.abs(totalValueDifference))}). Catatan ini memerlukan persetujuan administrator sebelum stok diperbarui.
-                                        </AlertDescription>
-                                    </Alert>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                )}
-
-                {/* Actions */}
-                <div className="flex items-center gap-4 pt-4 border-t">
-                    <Button
-                        type="submit"
-                        size="lg"
-                        className="h-12 px-8 bg-slate-900 hover:bg-slate-800"
-                        disabled={createAdjustment.isPending || items.length === 0}
-                    >
-                        {createAdjustment.isPending ? 'Menyimpan...' : 'Kirim ke Antrean Persetujuan'}
-                    </Button>
-                    <Link href="/dashboard/inventory/adjustments">
-                        <Button type="button" variant="outline" size="lg" className="h-12 px-8">
-                            Buang Draf
-                        </Button>
-                    </Link>
+                    )}
                 </div>
-            </form>
+            </div>
+
+            {Math.abs(totalValueDifference) > 10000 && (
+                <div className="flex shrink-0 items-center gap-2 border-t border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700">
+                    <AlertCircle className="h-4 w-4" />
+                    Penyesuaian bernilai besar terdeteksi (Dampak: {formatCurrency(Math.abs(totalValueDifference))}). Catatan ini memerlukan persetujuan administrator sebelum stok diperbarui.
+                </div>
+            )}
+
+            <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
+                <div className="flex w-full max-w-xl flex-wrap rounded border border-slate-300 bg-white">
+                    <TotalBox label="Total Selisih">
+                        <span className={totalDifference > 0 ? 'text-emerald-700' : totalDifference < 0 ? 'text-red-600' : undefined}>{totalDifference > 0 && '+'}{formatNumber(totalDifference)}</span>
+                    </TotalBox>
+                    <TotalBox label="Dampak Nilai Persediaan" strong>
+                        <span className={totalValueDifference > 0 ? 'text-emerald-700' : totalValueDifference < 0 ? 'text-red-600' : undefined}>{totalValueDifference > 0 && '+'}{formatNumber(totalValueDifference, 0)}</span>
+                    </TotalBox>
+                </div>
+            </div>
         </div>
     )
 }

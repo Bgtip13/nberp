@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame, RelatedLinks } from '@/components/erp/accurate-ui'
 import { formatCurrency } from '@/lib/utils'
 import { useParams } from 'next/navigation'
 import { usePurchaseOrder, useUpdatePOStatus } from '@/lib/queries/purchase-orders'
@@ -108,6 +109,7 @@ export default function PurchaseOrderDetailPage() {
     }
 
     return (
+        <AccDocFrame listHref="/dashboard/purchases/orders" title="Rincian">
         <div className="px-4 sm:px-0">
             <div className="flex items-center justify-between mb-6 no-print">
                 <div className="flex items-center">
@@ -117,7 +119,7 @@ export default function PurchaseOrderDetailPage() {
                             Kembali
                         </Button>
                     </Link>
-                    <h2 className="text-3xl font-bold text-gray-900 ml-4">
+                    <h2 className="text-xl font-semibold text-slate-800 ml-4">
                         {order.po_number}
                     </h2>
                     <span className="ml-4">{getStatusBadge(order.status)}</span>
@@ -176,6 +178,14 @@ export default function PurchaseOrderDetailPage() {
             </div>
 
             <div className="grid gap-6">
+                <RelatedLinks
+                    items={[
+                        { label: 'Profil pemasok', hint: order.vendors?.name, href: `/dashboard/vendors/${order.vendor_id}`, hidden: !order.vendor_id },
+                        { label: 'Penerimaan barang (GRN) PO ini', hint: order.po_number, href: `/dashboard/purchases/grn?q=${encodeURIComponent(order.po_number)}` },
+                        { label: 'Faktur pembelian pemasok ini', hint: order.vendors?.name, href: `/dashboard/accounting/vendor-bills?q=${encodeURIComponent(order.vendors?.name || '')}`, hidden: !order.vendors?.name },
+                        { label: 'Pembayaran ke pemasok ini', href: `/dashboard/accounting/payment-vouchers?q=${encodeURIComponent(order.vendors?.name || '')}`, hidden: !order.vendors?.name },
+                    ]}
+                />
                 {/* Header Info */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <Card>
@@ -317,5 +327,6 @@ export default function PurchaseOrderDetailPage() {
                 )}
             </div>
         </div>
+        </AccDocFrame>
     )
 }

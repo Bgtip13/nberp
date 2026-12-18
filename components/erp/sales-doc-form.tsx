@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { format, addDays } from 'date-fns'
-import { Info, Lock, Plus, Save, SaveAll, Send, Trash2, X } from 'lucide-react'
+import { Info, Lock, Plus, Save, SaveAll, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Combobox } from '@/components/erp/combobox'
+import { DocTabs } from '@/components/erp/accurate-ui'
 import { useAuth } from '@/components/providers/auth-provider'
 import { useCustomers } from '@/lib/queries/customers'
 import { useProducts } from '@/lib/queries/products'
@@ -230,19 +231,13 @@ export function SalesDocForm({
     const cell = 'h-8 w-full rounded-none border-0 bg-transparent px-1.5 text-right text-sm shadow-none focus-visible:ring-1 focus-visible:ring-sky-500'
 
     return (
-        <div className="-m-1 flex min-h-[calc(100vh-7rem)] flex-col pb-16">
-            {/* Judul dokumen */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 bg-slate-100 px-3 py-2">
-                <div className="flex items-center gap-3">
-                    <h1 className="text-base font-bold text-slate-800">{copy.title}</h1>
-                    <span className="rounded bg-white px-2 py-0.5 font-mono text-xs text-slate-600 ring-1 ring-slate-300">
-                        {docNumber || '(Otomatis)'}
-                    </span>
-                    {statusLabel && <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">{statusLabel}</span>}
-                </div>
-                <Button asChild variant="ghost" size="sm" className="h-7 text-slate-600">
-                    <Link href={backHref}><X className="mr-1 h-4 w-4" />Tutup</Link>
-                </Button>
+        <div className="-m-3 flex min-h-[calc(100vh-5.25rem)] flex-col bg-white pb-16 sm:-m-5">
+            {/* Strip tab + judul dokumen (gaya Accurate) */}
+            <DocTabs listHref={backHref} closeHref={backHref} title={docNumber || 'Data Baru'} />
+            <div className="flex flex-wrap items-center gap-3 border-b border-slate-300 bg-white px-4 py-2.5">
+                <h1 className="text-lg font-semibold text-slate-800">{copy.title}</h1>
+                <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600 ring-1 ring-slate-300">{docNumber || '(Otomatis)'}</span>
+                {statusLabel && <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">{statusLabel}</span>}
             </div>
 
             {locked && (
@@ -307,16 +302,16 @@ export function SalesDocForm({
             <div className="flex-1 overflow-x-auto border-b border-slate-300 bg-white">
                 <table className="w-full min-w-[860px] border-collapse text-sm">
                     <thead>
-                        <tr className="bg-slate-200 text-xs text-slate-700">
-                            <th className="w-9 border border-slate-300 px-1 py-1.5">#</th>
-                            <th className="border border-slate-300 px-2 py-1.5 text-left">Kode / Nama Barang &amp; Jasa</th>
-                            <th className="w-[18%] border border-slate-300 px-2 py-1.5 text-left">Deskripsi</th>
-                            <th className="w-24 border border-slate-300 px-2 py-1.5 text-right">Kuantitas</th>
-                            <th className="w-16 border border-slate-300 px-2 py-1.5 text-left">Satuan</th>
-                            <th className="w-32 border border-slate-300 px-2 py-1.5 text-right">@Harga</th>
-                            <th className="w-20 border border-slate-300 px-2 py-1.5 text-right">Diskon %</th>
-                            <th className="w-20 border border-slate-300 px-2 py-1.5 text-right">Pajak %</th>
-                            <th className="w-32 border border-slate-300 px-2 py-1.5 text-right">Jumlah</th>
+                        <tr className="bg-[var(--acc-head)] text-xs text-white">
+                            <th className="w-9 border border-slate-400/40 px-1 py-2">#</th>
+                            <th className="border border-slate-400/40 px-2 py-2 text-left">Kode / Nama Barang &amp; Jasa</th>
+                            <th className="w-[18%] border border-slate-400/40 px-2 py-2 text-left">Deskripsi</th>
+                            <th className="w-24 border border-slate-400/40 px-2 py-2 text-right">Kuantitas</th>
+                            <th className="w-16 border border-slate-400/40 px-2 py-2 text-left">Satuan</th>
+                            <th className="w-32 border border-slate-400/40 px-2 py-2 text-right">@Harga</th>
+                            <th className="w-20 border border-slate-400/40 px-2 py-2 text-right">Diskon %</th>
+                            <th className="w-20 border border-slate-400/40 px-2 py-2 text-right">Pajak %</th>
+                            <th className="w-32 border border-slate-400/40 px-2 py-2 text-right">Jumlah</th>
                             <th className="w-9 border border-slate-300" />
                         </tr>
                     </thead>

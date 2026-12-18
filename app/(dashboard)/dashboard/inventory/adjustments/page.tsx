@@ -1,35 +1,14 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { AccurateList, StatusBy, dateFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
+import { statusLabel } from '@/lib/status-labels'
+import { useState } from 'react'
 import { useStockAdjustments, useSubmitAdjustment, useApproveAdjustment, useDeleteAdjustment } from '@/lib/queries/stock-adjustments'
 import { PermissionGuard } from '@/components/permission-guard'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Plus, Check, X, Trash2, Settings2, Send, Eye } from 'lucide-react'
-import Link from 'next/link'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { Check, Trash2, Send, Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
-import { ListSortControls } from '@/components/list-sort-controls'
 
 import { useLocation } from '@/components/providers/location-provider'
 
@@ -49,8 +28,6 @@ function StockAdjustmentsContent() {
     const submitAdjustment = useSubmitAdjustment()
     const approveAdjustment = useApproveAdjustment()
     const deleteAdjustment = useDeleteAdjustment()
-    const [sortBy, setSortBy] = useState('adjustment_date')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
 
     // Filter adjustments based on location selection
     const allAdjustments = allAdjustmentsData?.filter(adjustment => {
@@ -151,27 +128,6 @@ function StockAdjustmentsContent() {
         }
     }
 
-    const sortAdjustments = useMemo(() => {
-        const sorters: Record<string, (row: any) => string | number> = {
-            adjustment_date: (row) => new Date(row.adjustment_date || row.created_at).getTime(),
-            adjustment_number: (row) => String(row.adjustment_number || ''),
-            status: (row) => String(row.status || ''),
-            type: (row) => String(row.adjustment_type || ''),
-        }
-        const getValue = sorters[sortBy] || sorters.adjustment_date
-        return (list?: any[]) => {
-            const data = list ? [...list] : []
-            data.sort((a, b) => {
-                const av = getValue(a)
-                const bv = getValue(b)
-                if (av < bv) return sortOrder === 'asc' ? -1 : 1
-                if (av > bv) return sortOrder === 'asc' ? 1 : -1
-                return 0
-            })
-            return data
-        }
-    }, [sortBy, sortOrder])
-
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center h-64 space-y-4">
@@ -181,164 +137,46 @@ function StockAdjustmentsContent() {
         )
     }
 
-    const draftAdjustments = sortAdjustments(allAdjustments?.filter(a => a.status === 'DRAFT'))
-    const pendingAdjustments = sortAdjustments(allAdjustments?.filter(a => a.status === 'PENDING_APPROVAL'))
-    const approvedAdjustments = sortAdjustments(allAdjustments?.filter(a => a.status === 'APPROVED'))
-    const sortedAllAdjustments = sortAdjustments(allAdjustments)
+    type Row = NonNullable<typeof allAdjustments>[number]
+    const rows = allAdjustments || []
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-900">Penyesuaian Persediaan</h1>
-                    <p className="text-slate-500">
-                        {currentLocationId
-                            ? 'Menampilkan penyesuaian untuk lokasi yang dipilih'
-                            : 'Koreksi stok dan catat kerugian (semua lokasi)'}
-                    </p>
-                </div>
-                <Link href="/dashboard/inventory/adjustments/new">
-                    <Button className="w-full md:w-auto bg-slate-900 hover:bg-slate-800">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Penyesuaian Baru
-                    </Button>
-                </Link>
-            </div>
+        <>
+            <AccurateList<Row>
+                title="Penyesuaian Persediaan"
+                rows={rows}
+                newHref="/dashboard/inventory/adjustments/new"
+                newLabel="Penyesuaian baru"
+                queryKeys={[['stock-adjustments']]}
+                exportName="Penyesuaian_Persediaan"
+                emptyText="Tidak ada penyesuaian"
+                rowHref={a => `/dashboard/inventory/adjustments/${a.id}`}
+                search={a => `${a.adjustment_number} ${a.locations?.name || ''} ${getTypeLabel(a.adjustment_type)}`}
+                defaultSort={{ key: 'adjustment_date', order: 'desc' }}
+                filters={[
+                    dateFilter<Row>('Tanggal', a => a.adjustment_date),
+                    fieldFilter<Row>('status', 'Status', ['DRAFT', 'PENDING_APPROVAL', 'APPROVED'], a => a.status),
+                    fieldFilter<Row>('type', 'Tipe', ['CYCLE_COUNT', 'DAMAGE', 'EXPIRY', 'LOSS', 'FOUND', 'OTHER'], a => a.adjustment_type),
+                ]}
+                columns={[
+                    { key: 'number', label: 'Nomor #', width: 'w-44', render: a => a.adjustment_number, sort: a => a.adjustment_number || '' },
+                    { key: 'adjustment_date', label: 'Tanggal', width: 'w-32', render: a => formatDate(a.adjustment_date, 'dd MMM yyyy'), sort: a => new Date(a.adjustment_date || a.created_at).getTime(), csv: a => formatDate(a.adjustment_date, 'dd MMM yyyy') },
+                    { key: 'location', label: 'Lokasi', render: a => a.locations?.name || 'Tidak diketahui', sort: a => a.locations?.name || '' },
+                    { key: 'type', label: 'Tipe', width: 'w-40', render: a => getTypeLabel(a.adjustment_type), sort: a => a.adjustment_type || '', csv: a => getTypeLabel(a.adjustment_type) },
+                    { key: 'items', label: 'Produk', width: 'w-28', align: 'right', render: a => a.stock_adjustment_items?.length || 0, sort: a => a.stock_adjustment_items?.length || 0, csv: a => a.stock_adjustment_items?.length || 0 },
+                    { key: 'status', label: 'Status', width: 'w-48', render: a => <StatusBy status={a.status} />, sort: a => statusLabel(a.status), csv: a => statusLabel(a.status) },
+                ]}
+                rowActions={a => {
+                    const items: AccAction[] = [{ label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/inventory/adjustments/${a.id}` }]
+                    if (a.status === 'DRAFT') {
+                        items.push({ label: 'Kirim untuk persetujuan', icon: <Send className="h-4 w-4" />, onClick: () => handleSubmit(a.id, a.adjustment_number) })
+                        items.push({ label: 'Hapus', icon: <Trash2 className="h-4 w-4" />, danger: true, onClick: () => handleDelete(a.id, a.adjustment_number) })
+                    }
+                    if (a.status === 'PENDING_APPROVAL') items.push({ label: 'Setujui', icon: <Check className="h-4 w-4" />, onClick: () => handleApprove(a.id, a.adjustment_number) })
+                    return items
+                }}
+            />
 
-            <Tabs defaultValue="all" className="space-y-4">
-                <div className="flex justify-end">
-                    <ListSortControls
-                        sortBy={sortBy}
-                        sortOrder={sortOrder}
-                        onSortByChange={setSortBy}
-                        onSortOrderChange={setSortOrder}
-                        options={[
-                            { value: 'adjustment_date', label: 'Tanggal Dibuat' },
-                            { value: 'adjustment_number', label: 'No. Penyesuaian' },
-                            { value: 'type', label: 'Tipe' },
-                            { value: 'status', label: 'Status' },
-                        ]}
-                    />
-                </div>
-                <div className="flex justify-between items-center bg-white p-1 rounded-lg border">
-                    <TabsList className="bg-transparent">
-                        <TabsTrigger value="all" className="data-[state=active]:bg-slate-100">Semua ({allAdjustments?.length || 0})</TabsTrigger>
-                        <TabsTrigger value="draft" className="data-[state=active]:bg-slate-100">Draf ({draftAdjustments?.length || 0})</TabsTrigger>
-                        <TabsTrigger value="pending" className="data-[state=active]:bg-slate-100">Menunggu ({pendingAdjustments?.length || 0})</TabsTrigger>
-                        <TabsTrigger value="approved" className="data-[state=active]:bg-slate-100">Disetujui ({approvedAdjustments?.length || 0})</TabsTrigger>
-                    </TabsList>
-                </div>
-
-                {['all', 'draft', 'pending', 'approved'].map(tab => {
-                    const adjustments =
-                        tab === 'all' ? sortedAllAdjustments :
-                            tab === 'draft' ? draftAdjustments :
-                                tab === 'pending' ? pendingAdjustments :
-                                    approvedAdjustments
-
-                    return (
-                        <TabsContent key={tab} value={tab} className="mt-0">
-                            <Card>
-                                <CardContent className="p-0">
-                                    <div className="overflow-x-auto">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>No. Penyesuaian</TableHead>
-                                                    <TableHead>Lokasi</TableHead>
-                                                    <TableHead>Tipe</TableHead>
-                                                    <TableHead>Tanggal</TableHead>
-                                                    <TableHead className="text-right">Dampak</TableHead>
-                                                    <TableHead>Status</TableHead>
-                                                    <TableHead className="text-right">Aksi</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {adjustments?.length === 0 ? (
-                                                    <TableRow>
-                                                        <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                                                            <p className="font-medium">Tidak ada penyesuaian pada kategori ini</p>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ) : (
-                                                    adjustments?.map((adjustment) => (
-                                                        <TableRow key={adjustment.id} className="hover:bg-slate-50/50 transition-colors">
-                                                            <TableCell className="font-bold text-slate-900">
-                                                                {adjustment.adjustment_number}
-                                                            </TableCell>
-                                                            <TableCell className="font-medium">{adjustment.locations?.name || 'Tidak diketahui'}</TableCell>
-                                                            <TableCell>
-                                                                <Badge variant="outline" className="bg-amber-50 border-amber-200 text-amber-700">
-                                                                    {getTypeLabel(adjustment.adjustment_type)}
-                                                                </Badge>
-                                                            </TableCell>
-                                                            <TableCell className="text-slate-600">
-                                                                {formatDate(adjustment.adjustment_date, 'dd MMM yyyy')}
-                                                            </TableCell>
-                                                            <TableCell className="text-right">
-                                                                <Badge variant="secondary" className="font-normal">
-                                                                    {adjustment.stock_adjustment_items?.length || 0} Produk
-                                                                </Badge>
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <Badge variant={getStatusColor(adjustment.status)} className="rounded-full px-2">
-                                                                    {adjustment.status.replace('_', ' ')}
-                                                                </Badge>
-                                                            </TableCell>
-                                                            <TableCell className="text-right">
-                                                                <div className="flex items-center justify-end gap-2">
-                                                                    <Button asChild variant="outline" size="sm">
-                                                                        <Link href={`/dashboard/inventory/adjustments/${adjustment.id}`}>
-                                                                            <Eye className="mr-2 h-4 w-4" />
-                                                                            Lihat
-                                                                        </Link>
-                                                                    </Button>
-
-                                                                    {adjustment.status === 'DRAFT' && (
-                                                                        <>
-                                                                            <Button
-                                                                                variant="outline"
-                                                                                size="sm"
-                                                                                onClick={() => handleSubmit(adjustment.id, adjustment.adjustment_number)}
-                                                                            >
-                                                                                <Send className="mr-2 h-4 w-4" />
-                                                                                Kirim
-                                                                            </Button>
-                                                                            <Button
-                                                                                variant="destructive"
-                                                                                size="sm"
-                                                                                onClick={() => handleDelete(adjustment.id, adjustment.adjustment_number)}
-                                                                            >
-                                                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                                                Hapus
-                                                                            </Button>
-                                                                        </>
-                                                                    )}
-
-                                                                    {adjustment.status === 'PENDING_APPROVAL' && (
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            size="sm"
-                                                                            onClick={() => handleApprove(adjustment.id, adjustment.adjustment_number)}
-                                                                        >
-                                                                            <Check className="mr-2 h-4 w-4" />
-                                                                            Setujui
-                                                                        </Button>
-                                                                    )}
-                                                                </div>
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    ))
-                                                )}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                    )
-                })}
-            </Tabs>
 
             {/* Approval Confirmation Dialog */}
             <AlertDialog open={showApproveDialog} onOpenChange={setShowApproveDialog}>
@@ -385,6 +223,6 @@ function StockAdjustmentsContent() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+                </>
     )
 }

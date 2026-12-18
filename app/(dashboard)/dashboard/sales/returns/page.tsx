@@ -1,31 +1,17 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
-import Link from 'next/link'
-import { Plus, Search, RotateCcw, Download } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter } from '@/components/erp/accurate-list'
+import { statusLabel } from '@/lib/status-labels'
+import { useMemo } from 'react'
+import { RotateCcw, Download } from 'lucide-react'
 import { toast } from 'sonner'
-import { Input } from '@/components/ui/input'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PermissionGuard } from '@/components/permission-guard'
 import { useSalesReturns } from '@/lib/queries/sales-returns'
 import { useLocation } from '@/components/providers/location-provider'
-import { formatDate, formatCurrency } from '@/lib/utils'
-import { SalesReturn } from '@/lib/types/database'
+import { formatDate, formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { createSalesReturnPDF } from '@/lib/utils/export'
-import { ListSortControls } from '@/components/list-sort-controls'
 import { getCompanyInfo } from '@/lib/company-info'
-import { statusLabel } from '@/lib/status-labels'
 
 export default function SalesReturnsPage() {
     return (
@@ -38,9 +24,6 @@ export default function SalesReturnsPage() {
 function SalesReturnsContent() {
     const { currentLocationId } = useLocation()
     const { data: returns, isLoading } = useSalesReturns()
-    const [searchTerm, setSearchTerm] = useState('')
-    const [sortBy, setSortBy] = useState('created_at')
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
     const supabase = createClient()
 
     const handleDownload = async (returnId: string) => {
@@ -92,165 +75,43 @@ function SalesReturnsContent() {
         doc.save(`SalesReturn_${salesReturn.return_number}.pdf`)
     }
 
-    const filteredReturns = returns?.filter(ret => {
-        // Location filter
-        if (currentLocationId) {
-            const locationId = (ret as any).warehouse_location_id || (ret as any).location_id
-            if (locationId && locationId !== currentLocationId) {
-                return false
-            }
-        }
-
-        // Search filter
-        if (searchTerm) {
-            return ret.return_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                ret.customers?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                ret.sales_invoices?.invoice_number?.toLowerCase().includes(searchTerm.toLowerCase())
-        }
-
-        return true
-    })
-
-    const sortedReturns = useMemo(() => {
-        const data = filteredReturns ? [...filteredReturns] : []
-        const sorters: Record<string, (row: any) => string | number> = {
-            created_at: (row) => new Date(row.created_at || row.return_date).getTime(),
-            return_date: (row) => new Date(row.return_date).getTime(),
-            return_number: (row) => String(row.return_number || ''),
-            status: (row) => String(row.status || ''),
-            refund_amount: (row) => Number(row.refund_amount || 0),
-        }
-        const getValue = sorters[sortBy] || sorters.created_at
-        data.sort((a, b) => {
-            const av = getValue(a)
-            const bv = getValue(b)
-            if (av < bv) return sortOrder === 'asc' ? -1 : 1
-            if (av > bv) return sortOrder === 'asc' ? 1 : -1
-            return 0
-        })
-        return data
-    }, [filteredReturns, sortBy, sortOrder])
-
-    const getStatusBadge = (status: SalesReturn['status']) => {
-        switch (status) {
-            case 'draft': return <Badge variant="secondary">Draf</Badge>
-            case 'approved': return <Badge className="bg-primary/50">Disetujui</Badge>
-            case 'completed': return <Badge className="bg-green-600">Selesai</Badge>
-            case 'refunded': return <Badge className="bg-primary">Dikembalikan Dananya</Badge>
-            default: return <Badge variant="outline">{statusLabel(status)}</Badge>
-        }
-    }
-
-    if (isLoading) {
-        return <div className="p-8 text-center">Memuat retur...</div>
-    }
+    const rows = useMemo(() => (returns || []).filter(ret => {
+        if (!currentLocationId) return true
+        const locationId = (ret as any).warehouse_location_id || (ret as any).location_id
+        return !locationId || locationId === currentLocationId
+    }), [returns, currentLocationId])
+    type Row = (typeof rows)[number]
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Retur Penjualan</h1>
-                    <p className="text-muted-foreground">
-                        {currentLocationId
-                            ? 'Menampilkan retur untuk lokasi yang dipilih'
-                            : 'Kelola retur produk dan pengembalian dana (semua lokasi)'}
-                    </p>
-                </div>
-                <Link href="/dashboard/sales/returns/new">
-                    <Button variant="destructive">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Buat Retur
-                    </Button>
-                </Link>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <CardTitle className="text-base font-medium">
-                        Retur Terbaru
-                    </CardTitle>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <div className="relative">
-                            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Cari retur..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-8 w-[250px]"
-                            />
-                        </div>
-                        <ListSortControls
-                            sortBy={sortBy}
-                            sortOrder={sortOrder}
-                            onSortByChange={setSortBy}
-                            onSortOrderChange={setSortOrder}
-                            options={[
-                                { value: 'created_at', label: 'Tanggal Dibuat' },
-                                { value: 'return_date', label: 'Tanggal Retur' },
-                                { value: 'return_number', label: 'No. Retur' },
-                                { value: 'refund_amount', label: 'Jumlah Pengembalian' },
-                                { value: 'status', label: 'Status' },
-                            ]}
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>No. Retur</TableHead>
-                                <TableHead>Tanggal</TableHead>
-                                <TableHead>Pelanggan</TableHead>
-                                <TableHead>No. Faktur</TableHead>
-                                <TableHead>Jumlah Pengembalian</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Aksi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {sortedReturns?.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                                        Retur tidak ditemukan.
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                sortedReturns?.map((ret) => (
-                                    <TableRow key={ret.id}>
-                                        <TableCell className="font-medium">{ret.return_number}</TableCell>
-                                        <TableCell>{formatDate(ret.return_date)}</TableCell>
-                                        <TableCell>
-                                            <div className="font-medium">{ret.customers?.name}</div>
-                                            <div className="text-xs text-muted-foreground">{ret.customers?.customer_code}</div>
-                                        </TableCell>
-                                        <TableCell>{ret.sales_invoices?.invoice_number || 'N/A'}</TableCell>
-                                        <TableCell className="font-medium">{formatCurrency(ret.refund_amount)}</TableCell>
-                                        <TableCell>{getStatusBadge(ret.status)}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Button asChild variant="outline" size="sm">
-                                                    <Link href={`/dashboard/sales/returns/${ret.id}`}>
-                                                        <RotateCcw className="mr-2 h-4 w-4" />
-                                                        Lihat
-                                                    </Link>
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => handleDownload(ret.id)}
-                                                >
-                                                    <Download className="mr-2 h-4 w-4" />
-                                                    PDF
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        </div>
+        <AccurateList<Row>
+            title="Retur Penjualan"
+            rows={rows}
+            loading={isLoading}
+            newHref="/dashboard/sales/returns/new"
+            newLabel="Retur baru"
+            queryKeys={[['sales-returns']]}
+            exportName="Retur_Penjualan"
+            emptyText="Retur tidak ditemukan."
+            rowHref={r => `/dashboard/sales/returns/${r.id}`}
+            search={r => `${r.return_number} ${r.customers?.name || ''} ${r.sales_invoices?.invoice_number || ''}`}
+            defaultSort={{ key: 'return_date', order: 'desc' }}
+            filters={[
+                dateFilter<Row>('Tanggal', r => r.return_date),
+                entityFilter<Row>('customer', 'Pelanggan', rows, r => (r as any).customer_id, r => r.customers?.name),
+                fieldFilter<Row>('status', 'Status', ['draft', 'approved', 'completed', 'refunded'], r => r.status),
+            ]}
+            columns={[
+                { key: 'number', label: 'Nomor #', width: 'w-44', render: r => r.return_number, sort: r => r.return_number || '' },
+                { key: 'return_date', label: 'Tanggal', width: 'w-32', render: r => formatDate(r.return_date), sort: r => new Date(r.return_date).getTime(), csv: r => formatDate(r.return_date) },
+                { key: 'customer', label: 'Pelanggan', render: r => r.customers?.name || '-', sort: r => (r.customers?.name || '').toLowerCase() },
+                { key: 'invoice', label: 'No. Faktur', width: 'w-44', render: r => r.sales_invoices?.invoice_number || '-', sort: r => r.sales_invoices?.invoice_number || '' },
+                { key: 'status', label: 'Status', width: 'w-44', render: r => <StatusBy status={r.status} />, sort: r => statusLabel(r.status), csv: r => statusLabel(r.status) },
+                { key: 'refund', label: 'Pengembalian', width: 'w-40', align: 'right', render: r => formatNumber(r.refund_amount, 0), sort: r => Number(r.refund_amount || 0), csv: r => r.refund_amount },
+            ]}
+            rowActions={r => [
+                { label: 'Lihat', icon: <RotateCcw className="h-4 w-4" />, href: `/dashboard/sales/returns/${r.id}` },
+                { label: 'Unduh PDF', icon: <Download className="h-4 w-4" />, onClick: () => handleDownload(r.id) },
+            ]}
+        />
     )
 }

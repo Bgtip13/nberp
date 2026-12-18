@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame, RelatedLinks } from '@/components/erp/accurate-ui'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft, Printer, Download, Truck, FileText, Pencil } from 'lucide-react'
@@ -25,9 +26,11 @@ import { statusLabel } from '@/lib/status-labels'
 
 export default function SalesOrderDetailsPage() {
     return (
+        <AccDocFrame listHref="/dashboard/sales/orders" title="Rincian">
         <PermissionGuard permission="sales.orders.read">
             <SalesOrderDetailsContent />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }
 
@@ -209,6 +212,15 @@ function SalesOrderDetailsContent() {
                 </Card>
 
                 <div className="space-y-6">
+                    <RelatedLinks
+                        items={[
+                            { label: 'Profil & buku besar pelanggan', hint: order.customers?.name, href: `/dashboard/sales/customers/${order.customer_id}`, hidden: !order.customer_id },
+                            { label: 'Surat jalan (DO) pesanan ini', hint: order.order_number, href: `/dashboard/sales/deliveries?q=${encodeURIComponent(order.order_number)}` },
+                            { label: 'Faktur penjualan pesanan ini', hint: order.order_number, href: `/dashboard/sales/invoices?q=${encodeURIComponent(order.order_number)}` },
+                            { label: 'Retur dari pelanggan ini', href: `/dashboard/sales/returns?q=${encodeURIComponent(order.customers?.name || '')}`, hidden: !order.customers?.name },
+                        ]}
+                    />
+
                     <Card>
                         <CardHeader>
                             <CardTitle>Pelanggan</CardTitle>

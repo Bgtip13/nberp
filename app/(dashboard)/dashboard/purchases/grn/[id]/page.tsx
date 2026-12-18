@@ -1,5 +1,6 @@
 'use client'
 
+import { AccDocFrame, RelatedLinks } from '@/components/erp/accurate-ui'
 import { formatCurrency } from '@/lib/utils'
 import React, { use } from 'react'
 import Link from 'next/link'
@@ -65,6 +66,14 @@ function GoodsReceiptDetailContent({ id }: { id: string }) {
                     </div>
                 </div>
             </div>
+
+            <RelatedLinks
+                items={[
+                    { label: 'Pesanan pembelian', hint: (grn as any).purchase_orders?.po_number, href: `/dashboard/purchases/orders/${grn.po_id}`, hidden: !grn.po_id },
+                    { label: 'Faktur pembelian dari GRN ini', hint: grn.grn_number, href: `/dashboard/accounting/vendor-bills?q=${encodeURIComponent(grn.grn_number)}` },
+                    { label: 'Profil pemasok', hint: grn.vendors?.name, href: `/dashboard/vendors/${(grn as any).vendor_id}`, hidden: !(grn as any).vendor_id },
+                ]}
+            />
 
             <Card>
                 <CardHeader>
@@ -164,8 +173,10 @@ function GoodsReceiptDetailContent({ id }: { id: string }) {
 export default function GoodsReceiptDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params)
     return (
+        <AccDocFrame listHref="/dashboard/purchases/grn" title="Rincian">
         <PermissionGuard permission="procurement.grn.read">
             <GoodsReceiptDetailContent id={id} />
         </PermissionGuard>
+        </AccDocFrame>
     )
 }
