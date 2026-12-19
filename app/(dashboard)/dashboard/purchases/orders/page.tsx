@@ -1,7 +1,7 @@
 'use client'
 
 import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
-import { formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { useState } from 'react'
 import { usePurchaseOrders, useUpdatePOStatus, useDeletePurchaseOrder } from '@/lib/queries/purchase-orders'
 import { useGoodsReceipts } from '@/lib/queries/goods-receipts'
@@ -191,7 +191,7 @@ function PurchaseOrdersContent() {
                     { key: 'vendor', label: 'Pemasok', render: o => o.vendors?.name || '-', sort: o => (o.vendors?.name || '').toLowerCase() },
                     { key: 'eta', label: 'Perkiraan Tiba', width: 'w-36', optional: true, render: o => formatDate(o.expected_delivery_date), sort: o => (o.expected_delivery_date ? new Date(o.expected_delivery_date).getTime() : 0), csv: o => formatDate(o.expected_delivery_date) },
                     { key: 'status', label: 'Status', width: 'w-44', render: o => <StatusBy status={o.status} />, sort: o => statusLabel(o.status), csv: o => statusLabel(o.status) },
-                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: o => formatNumber(o.total_amount, 0), sort: o => Number(o.total_amount || 0), csv: o => o.total_amount },
+                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: o => formatCurrency(o.total_amount), sort: o => Number(o.total_amount || 0), csv: o => o.total_amount },
                 ]}
                 rowActions={o => {
                     const canReceive = ['APPROVED', 'SENT_TO_VENDOR', 'PARTIALLY_RECEIVED'].includes(o.status)

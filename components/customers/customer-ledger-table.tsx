@@ -1,5 +1,6 @@
 'use client'
 
+import { formatCurrency } from '@/lib/utils'
 import {
     Table,
     TableBody,
@@ -87,10 +88,10 @@ export function CustomerLedgerTable({ transactions }: CustomerLedgerTableProps) 
                                 </div>
                             </TableCell>
                             <TableCell className="text-right font-mono font-medium text-red-600">
-                                {tx.type === 'INVOICE' ? `+ ${tx.amount.toLocaleString('id-ID')}` : '-'}
+                                {tx.type === 'INVOICE' ? `+ ${formatCurrency(tx.amount)}` : '-'}
                             </TableCell>
                             <TableCell className="text-right font-mono font-medium text-emerald-600">
-                                {tx.type === 'PAYMENT' ? `- ${tx.amount.toLocaleString('id-ID')}` : '-'}
+                                {tx.type === 'PAYMENT' ? `- ${formatCurrency(tx.amount)}` : '-'}
                             </TableCell>
                             <TableCell className="text-center">
                                 <Badge

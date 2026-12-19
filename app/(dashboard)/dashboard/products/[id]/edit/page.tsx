@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { AccDocFrame } from '@/components/erp/accurate-ui'
 import { useRouter, useParams } from 'next/navigation'
 import { useForm, Controller } from 'react-hook-form'
@@ -232,13 +233,7 @@ export default function EditProductPage() {
                             <CardContent className="space-y-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="cost_price">Harga Pokok (Rp) *</Label>
-                                    <Input
-                                        id="cost_price"
-                                        type="number"
-                                        step="0.01"
-                                        {...register('cost_price', { required: 'Cost price is required' })}
-                                        placeholder="0.00"
-                                    />
+                                    <Controller name="cost_price" control={control} rules={{ required: 'Harga pokok wajib diisi' }} render={({ field }) => (<CurrencyInput id="cost_price" value={Number(field.value) || 0} onValueChange={field.onChange} className="h-10" />)} />
                                     {errors.cost_price && (
                                         <p className="text-xs text-red-500 font-medium">{errors.cost_price.message}</p>
                                     )}
@@ -246,13 +241,7 @@ export default function EditProductPage() {
 
                                 <div className="space-y-2">
                                     <Label htmlFor="selling_price">Harga Jual (Rp) *</Label>
-                                    <Input
-                                        id="selling_price"
-                                        type="number"
-                                        step="0.01"
-                                        {...register('selling_price', { required: 'Selling price is required' })}
-                                        placeholder="0.00"
-                                    />
+                                    <Controller name="selling_price" control={control} rules={{ required: 'Harga jual wajib diisi' }} render={({ field }) => (<CurrencyInput id="selling_price" value={Number(field.value) || 0} onValueChange={field.onChange} className="h-10" />)} />
                                     {errors.selling_price && (
                                         <p className="text-xs text-red-500 font-medium">{errors.selling_price.message}</p>
                                     )}

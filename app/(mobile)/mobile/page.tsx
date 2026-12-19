@@ -24,7 +24,7 @@ export default function MobileHomePage() {
         ...(canDelivery ? [{ label: 'Tugas Pengiriman', href: '/mobile/tasks', icon: Truck, color: 'bg-blue-600', badge: counts?.DELIVERY }] : []),
         ...(canInstall ? [{ label: 'Tugas Instalasi', href: '/mobile/tasks', icon: HardHat, color: 'bg-indigo-600', badge: counts?.INSTALLATION }] : []),
         ...(isFieldSales ? [{
-            label: isTracking ? 'Trip in Progress' : 'Start Trip',
+            label: isTracking ? 'Perjalanan Berjalan' : 'Mulai Perjalanan',
             href: '/mobile/trip',
             icon: isTracking ? Navigation : MapPin,
             color: isTracking ? 'bg-green-600 animate-pulse' : 'bg-primary',

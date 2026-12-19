@@ -39,58 +39,58 @@ function WHTReportContent() {
 
         // Summary Sheet
         const summaryData = [
-            ['WITHHOLDING TAX MONTHLY RETURN'],
-            ['Federal Board of Revenue (FBR) - Pakistan'],
+            ['LAPORAN PPh DIPOTONG/DIPUNGUT (MASA)'],
+            ['Direktorat Jenderal Pajak (DJP) - Indonesia'],
             [''],
-            ['Tax Period:', report.period],
+            ['Masa Pajak:', report.period],
             [''],
-            ['SUMMARY'],
-            ['Description', 'Amount (Rp)'],
-            ['Total Payments Made', report.total_payments.toLocaleString('id-ID')],
-            ['Total WHT Deducted', report.total_wht_deducted.toLocaleString('id-ID')],
+            ['RINGKASAN'],
+            ['Uraian', 'Jumlah (Rp)'],
+            ['Total Pembayaran', report.total_payments],
+            ['Total PPh Dipotong', report.total_wht_deducted],
             [''],
-            ['WHT Rate:', (report.total_wht_deducted / report.total_payments * 100).toFixed(2) + '%'],
+            ['Tarif Efektif PPh:', (report.total_wht_deducted / report.total_payments * 100).toFixed(2) + '%'],
         ]
         const summarySheet = XLSX.utils.aoa_to_sheet(summaryData)
-        XLSX.utils.book_append_sheet(wb, summarySheet, 'Summary')
+        XLSX.utils.book_append_sheet(wb, summarySheet, 'Ringkasan')
 
         // By Type Sheet
         const typeData = [
-            ['WHT BY TRANSACTION TYPE'],
+            ['PPh MENURUT JENIS TRANSAKSI'],
             [''],
-            ['Type', 'Rate (%)', 'Gross Amount (Rp)', 'WHT Amount (Rp)', 'Transactions'],
+            ['Jenis', 'Tarif (%)', 'Jumlah Bruto (Rp)', 'Jumlah PPh (Rp)', 'Transaksi'],
             ...report.wht_by_type.map((item) => [
                 item.type,
                 item.rate,
-                item.gross_amount.toLocaleString('id-ID'),
-                item.wht_amount.toLocaleString('id-ID'),
+                item.gross_amount,
+                item.wht_amount,
                 item.count,
             ]),
             [''],
-            ['Total', '', report.total_payments.toLocaleString('id-ID'), report.total_wht_deducted.toLocaleString('id-ID'), ''],
+            ['Total', '', report.total_payments, report.total_wht_deducted, ''],
         ]
         const typeSheet = XLSX.utils.aoa_to_sheet(typeData)
-        XLSX.utils.book_append_sheet(wb, typeSheet, 'By Type')
+        XLSX.utils.book_append_sheet(wb, typeSheet, 'Per Jenis')
 
         // By Vendor Sheet
         const vendorData = [
-            ['WHT BY VENDOR'],
+            ['PPh MENURUT PEMASOK'],
             [''],
-            ['Vendor Name', 'NTN Number', 'Gross Amount (Rp)', 'WHT Amount (Rp)', 'Transactions'],
+            ['Nama Pemasok', 'NPWP', 'Jumlah Bruto (Rp)', 'Jumlah PPh (Rp)', 'Transaksi'],
             ...report.wht_by_vendor.map((item) => [
                 item.vendor_name,
-                item.vendor_ntn || 'N/A',
-                item.gross_amount.toLocaleString('id-ID'),
-                item.wht_amount.toLocaleString('id-ID'),
+                item.vendor_ntn || '-',
+                item.gross_amount,
+                item.wht_amount,
                 item.transactions,
             ]),
             [''],
-            ['Total', '', report.total_payments.toLocaleString('id-ID'), report.total_wht_deducted.toLocaleString('id-ID'), ''],
+            ['Total', '', report.total_payments, report.total_wht_deducted, ''],
         ]
         const vendorSheet = XLSX.utils.aoa_to_sheet(vendorData)
-        XLSX.utils.book_append_sheet(wb, vendorSheet, 'By Vendor')
+        XLSX.utils.book_append_sheet(wb, vendorSheet, 'Per Pemasok')
 
-        XLSX.writeFile(wb, `WHT_Return_${period.label.replace(' ', '_')}.xlsx`)
+        XLSX.writeFile(wb, `PPh_Dipotong_${period.label.replace(' ', '_')}.xlsx`)
     }
 
     const printReport = () => {

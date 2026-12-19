@@ -3,11 +3,11 @@
 import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { AccurateList, StatusText, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
+import { AccurateList, StatusText, type AccAction } from '@/components/erp/accurate-list'
 import { useDeleteProduct, useProducts } from '@/lib/queries/products'
 import { useLocation } from '@/components/providers/location-provider'
 import { PermissionGuard } from '@/components/permission-guard'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, formatCurrency } from '@/lib/utils'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 export default function ProductsPage() {
@@ -81,7 +81,7 @@ function ProductsContent() {
                     { key: 'name', label: 'Nama', render: p => p.name, sort: p => String(p.name || '').toLowerCase() },
                     { key: 'category', label: 'Kategori', width: 'w-48', optional: true, render: p => p.product_categories?.name || '-', sort: p => p.product_categories?.name || '' },
                     { key: 'uom', label: 'Satuan', width: 'w-28', render: p => p.units_of_measure?.code || p.uom_id, sort: p => p.units_of_measure?.code || '' },
-                    { key: 'price', label: 'Harga', width: 'w-40', align: 'right', render: p => formatNumber(p.selling_price, 0), sort: p => Number(p.selling_price || 0), csv: p => p.selling_price },
+                    { key: 'price', label: 'Harga', width: 'w-40', align: 'right', render: p => formatCurrency(p.selling_price), sort: p => Number(p.selling_price || 0), csv: p => p.selling_price },
                     { key: 'stock', label: currentLocationId ? 'Stok per Lokasi' : 'Total Stok', width: 'w-40', align: 'right', render: p => <b>{formatNumber(stockOf(p))}</b>, sort: p => stockOf(p), csv: p => stockOf(p) },
                     { key: 'status', label: 'Status', width: 'w-32', render: p => <StatusText tone={p.is_active ? 'good' : 'muted'}>{p.is_active ? 'Aktif' : 'Nonaktif'}</StatusText>, sort: p => (p.is_active ? 1 : 0), csv: p => (p.is_active ? 'Aktif' : 'Nonaktif') },
                 ]}

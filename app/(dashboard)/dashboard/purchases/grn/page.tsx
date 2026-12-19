@@ -1,7 +1,7 @@
 'use client'
 
 import { AccurateList, StatusBy, dateFilter, entityFilter, fieldFilter } from '@/components/erp/accurate-list'
-import { formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { useGoodsReceipts } from '@/lib/queries/goods-receipts'
 import { createClient } from '@/lib/supabase/client'
 import { createGoodsReceiptPDF } from '@/lib/utils/export'
@@ -147,7 +147,7 @@ function GoodsReceiptsContent() {
                 { key: 'vendor', label: 'Pemasok', render: g => g.vendors?.name || '-', sort: g => (g.vendors?.name || '').toLowerCase() },
                 { key: 'location', label: 'Lokasi', width: 'w-40', optional: true, render: g => g.locations?.name || '-', sort: g => g.locations?.name || '' },
                 { key: 'status', label: 'Status', width: 'w-36', render: g => <StatusBy status={g.status} />, sort: g => statusLabel(g.status), csv: g => statusLabel(g.status) },
-                { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: g => formatNumber(g.total_amount, 0), sort: g => Number(g.total_amount || 0), csv: g => g.total_amount },
+                { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: g => formatCurrency(g.total_amount), sort: g => Number(g.total_amount || 0), csv: g => g.total_amount },
             ]}
             rowActions={g => [
                 { label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/purchases/grn/${g.id}` },

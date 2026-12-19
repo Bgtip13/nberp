@@ -6,7 +6,7 @@ import { useSalesQuotations, useDeleteSalesQuotation } from '@/lib/queries/sales
 import { useLocation } from '@/components/providers/location-provider'
 import { useConvertQuotationToOrder } from '@/lib/queries/sales-orders'
 import { PermissionGuard } from '@/components/permission-guard'
-import { formatDate, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { statusLabel } from '@/lib/status-labels'
 
@@ -57,7 +57,7 @@ function SalesQuotationsContent() {
                 { key: 'ref', label: 'Referensi', width: 'w-36', optional: true, render: q => q.reference_number || '', sort: q => q.reference_number || '' },
                 { key: 'valid_until', label: 'Berlaku Sampai', width: 'w-36', optional: true, render: q => formatDate(q.valid_until), sort: q => new Date(q.valid_until).getTime(), csv: q => formatDate(q.valid_until) },
                 { key: 'status', label: 'Status', width: 'w-36', render: q => <StatusBy status={q.status} />, sort: q => statusLabel(q.status), csv: q => statusLabel(q.status) },
-                { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: q => formatNumber(q.total_amount, 0), sort: q => Number(q.total_amount || 0), csv: q => q.total_amount },
+                { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: q => formatCurrency(q.total_amount), sort: q => Number(q.total_amount || 0), csv: q => q.total_amount },
             ]}
             rowActions={q => [
                 { label: 'Lihat', icon: <FileText className="h-4 w-4" />, href: `/dashboard/sales/quotations/${q.id}` },

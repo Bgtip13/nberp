@@ -30,23 +30,23 @@ interface TestModule {
 }
 
 const INITIAL_MODULES: TestModule[] = [
-    { id: 'db', name: '1. Database Connectivity', description: 'Check connection and public access', status: 'pending', logs: [] },
-    { id: 'auth', name: '2. Authentication', description: 'Verify session and permissions', status: 'pending', logs: [] },
-    { id: 'products', name: '3. Products Module', description: 'Full CRUD lifecycle (Create, Read, Update, Delete)', status: 'pending', logs: [] },
-    { id: 'inventory', name: '4. Inventory Core', description: 'Stock initialization and tracking', status: 'pending', logs: [] },
-    { id: 'transfers', name: '5. Stock Transfers', description: 'Transfer workflow validation', status: 'pending', logs: [] },
-    { id: 'adjustments', name: '6. Stock Adjustments', description: 'Cycle Count & Damage workflows', status: 'pending', logs: [] },
-    { id: 'pos', name: '7. POS Sales Module', description: 'End-to-end Sales & Customer Balance Check', status: 'pending', logs: [] },
-    { id: 'purchases', name: '8. Purchase Workflow', description: 'Vendor -> PO -> Approval -> GRN -> Stock', status: 'pending', logs: [] },
-    { id: 'b2b', name: '9. B2B Sales Workflow', description: 'Quote -> Order -> Delivery -> Invoice -> Return', status: 'pending', logs: [] },
-    { id: 'accounting', name: '10. Accounting Module', description: 'Journal Entry -> Vendor Bill -> Customer Invoice -> GL Posting', status: 'pending', logs: [] },
-    { id: 'credit', name: '11. Credit Limit Enforcement', description: 'Validate credit checks & balance updates', status: 'pending', logs: [] },
-    { id: 'registers', name: '12. Transaction Registers', description: 'Verify data aggregation & reporting RPCs', status: 'pending', logs: [] },
-    { id: 'lbac', name: '13. Location Access (LBAC)', description: 'Verify multi-location assignments & security logic', status: 'pending', logs: [] },
-    { id: 'user_mgmt', name: '14. User & Role Management', description: 'Verify role fetching and user integrity', status: 'pending', logs: [] },
-    { id: 'customer_mgmt', name: '15. Customer Management', description: 'Verify full Customer CRUD lifecycle', status: 'pending', logs: [] },
-    { id: 'hr', name: '16. HR & Payroll Module', description: 'Verify Employee, Attendance, and Leave workflows', status: 'pending', logs: [] },
-    { id: 'fleet', name: '17. Fleet Management', description: 'Vehicle -> Driver -> Trip -> Fuel -> Maintenance workflow', status: 'pending', logs: [] },
+    { id: 'db', name: '1. Koneksi Database', description: 'Cek koneksi dan akses publik', status: 'pending', logs: [] },
+    { id: 'auth', name: '2. Autentikasi', description: 'Periksa sesi login dan izin akses', status: 'pending', logs: [] },
+    { id: 'products', name: '3. Modul Produk', description: 'Siklus lengkap (Buat, Lihat, Ubah, Hapus)', status: 'pending', logs: [] },
+    { id: 'inventory', name: '4. Inti Persediaan', description: 'Inisialisasi dan pelacakan stok', status: 'pending', logs: [] },
+    { id: 'transfers', name: '5. Pemindahan Stok', description: 'Validasi alur pemindahan', status: 'pending', logs: [] },
+    { id: 'adjustments', name: '6. Penyesuaian Stok', description: 'Alur stok opname dan barang rusak', status: 'pending', logs: [] },
+    { id: 'pos', name: '7. Modul Penjualan Kasir', description: 'Penjualan lengkap dan cek saldo pelanggan', status: 'pending', logs: [] },
+    { id: 'purchases', name: '8. Alur Pembelian', description: 'Pemasok -> PO -> Persetujuan -> GRN -> Stok', status: 'pending', logs: [] },
+    { id: 'b2b', name: '9. Alur Penjualan B2B', description: 'Penawaran -> Pesanan -> Pengiriman -> Faktur -> Retur', status: 'pending', logs: [] },
+    { id: 'accounting', name: '10. Modul Akuntansi', description: 'Jurnal -> Faktur Pembelian -> Faktur Pelanggan -> Posting Buku Besar', status: 'pending', logs: [] },
+    { id: 'credit', name: '11. Batas Kredit', description: 'Validasi pengecekan kredit dan pembaruan saldo', status: 'pending', logs: [] },
+    { id: 'registers', name: '12. Register Transaksi', description: 'Periksa agregasi data dan fungsi pelaporan', status: 'pending', logs: [] },
+    { id: 'lbac', name: '13. Akses Lokasi (LBAC)', description: 'Periksa penugasan multi-lokasi dan logika keamanan', status: 'pending', logs: [] },
+    { id: 'user_mgmt', name: '14. Manajemen Pengguna & Peran', description: 'Periksa pengambilan peran dan integritas pengguna', status: 'pending', logs: [] },
+    { id: 'customer_mgmt', name: '15. Manajemen Pelanggan', description: 'Periksa siklus lengkap data pelanggan', status: 'pending', logs: [] },
+    { id: 'hr', name: '16. Modul SDM & Penggajian', description: 'Periksa alur karyawan, absensi, dan cuti', status: 'pending', logs: [] },
+    { id: 'fleet', name: '17. Manajemen Armada', description: 'Kendaraan -> Pengemudi -> Perjalanan -> BBM -> Perawatan', status: 'pending', logs: [] },
 ]
 
 export default function SystemHealthPage() {
@@ -2158,8 +2158,8 @@ export default function SystemHealthPage() {
                         <ShieldCheck className="h-5 w-5 text-white" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold text-slate-900">System Health Check</h1>
-                        <p className="text-xs text-slate-500">Comprehensive ERP diagnostics & autonomous workflow verification</p>
+                        <h1 className="text-2xl font-bold text-slate-900">Pemeriksaan Kesehatan Sistem</h1>
+                        <p className="text-xs text-slate-500">Diagnostik ERP menyeluruh dan verifikasi alur kerja otomatis</p>
                     </div>
                 </div>
                 <Button
@@ -2194,21 +2194,21 @@ export default function SystemHealthPage() {
                 <div className="flex items-center gap-2 p-2 border-l-4 border-l-green-500 bg-green-50 rounded">
                     <CheckCircle2 className="h-4 w-4 text-green-600" />
                     <div>
-                        <p className="text-xs text-slate-600">Passed</p>
+                        <p className="text-xs text-slate-600">Lulus</p>
                         <p className="text-lg font-bold text-green-600">{passedTests}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 p-2 border-l-4 border-l-red-500 bg-red-50 rounded">
                     <AlertCircle className="h-4 w-4 text-red-600" />
                     <div>
-                        <p className="text-xs text-slate-600">Failed</p>
+                        <p className="text-xs text-slate-600">Gagal</p>
                         <p className="text-lg font-bold text-red-600">{failedTests}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 p-2 border-l-4 border-l-primary bg-primary/5 rounded">
                     <RefreshCw className={`h-4 w-4 text-primary ${isRunning ? 'animate-spin' : ''}`} />
                     <div>
-                        <p className="text-xs text-slate-600">Progress</p>
+                        <p className="text-xs text-slate-600">Progres</p>
                         <p className="text-lg font-bold text-primary">{Math.round(progressPercent)}%</p>
                     </div>
                 </div>
@@ -2233,7 +2233,7 @@ export default function SystemHealthPage() {
                 <Card className="flex flex-col overflow-hidden">
                     <CardHeader className="py-3 px-4 border-b bg-slate-50">
                         <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-semibold">Test Modules</CardTitle>
+                            <CardTitle className="text-sm font-semibold">Modul Uji</CardTitle>
                             <Badge variant="outline" className="text-xs font-mono">
                                 {completedTests}/{totalTests}
                             </Badge>
@@ -2244,8 +2244,8 @@ export default function SystemHealthPage() {
                             <thead className="sticky top-0 bg-slate-100 border-b">
                                 <tr>
                                     <th className="text-left p-2 font-semibold text-slate-700">#</th>
-                                    <th className="text-left p-2 font-semibold text-slate-700">Test Name</th>
-                                    <th className="text-left p-2 font-semibold text-slate-700">Description</th>
+                                    <th className="text-left p-2 font-semibold text-slate-700">Nama Uji</th>
+                                    <th className="text-left p-2 font-semibold text-slate-700">Deskripsi</th>
                                     <th className="text-center p-2 font-semibold text-slate-700">Status</th>
                                 </tr>
                             </thead>
@@ -2317,7 +2317,7 @@ export default function SystemHealthPage() {
                         {isRunning && (
                             <div className="flex items-center gap-1.5 text-emerald-400 animate-pulse text-[10px]">
                                 <span>▊</span>
-                                <span>Processing...</span>
+                                <span>Memproses...</span>
                             </div>
                         )}
                     </div>
@@ -2330,30 +2330,30 @@ export default function SystemHealthPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle className="flex items-center gap-2">
                             <ShieldCheck className="h-5 w-5 text-green-600" />
-                            Start System Diagnostics?
+                            Mulai Diagnostik Sistem?
                         </AlertDialogTitle>
                         <AlertDialogDescription className="space-y-3 pt-2">
-                            <p>This will execute comprehensive tests across all {totalTests} modules including:</p>
+                            <p>Ini akan menjalankan pengujian menyeluruh pada seluruh {totalTests} modul, termasuk:</p>
                             <ul className="list-disc list-inside space-y-1 text-sm">
-                                <li>Database connectivity & authentication</li>
-                                <li>CRUD operations (Products, Inventory)</li>
-                                <li>Workflow validations (POS, Purchases, B2B)</li>
-                                <li>Autonomous integrations & <span className="font-semibold text-primary">LBAC Security</span></li>
+                                <li>Koneksi database dan autentikasi</li>
+                                <li>Operasi data (Produk, Persediaan)</li>
+                                <li>Validasi alur kerja (Kasir, Pembelian, B2B)</li>
+                                <li>Integrasi otomatis dan <span className="font-semibold text-primary">LBAC Security</span></li>
                             </ul>
                             <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded border">
-                                ⚠️ Temporary test data will be created (prefixed with 'TEST-') and cleaned up automatically.
-                                Your existing data is safe.
+                                ⚠️ Data uji sementara akan dibuat (berawalan 'TEST-') dan dibersihkan otomatis.
+                                Data Anda yang sudah ada tetap aman.
                             </p>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>Batal</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={runTests}
                             className="bg-gradient-to-r from-slate-900 to-slate-700 hover:from-slate-800 hover:to-slate-600"
                         >
                             <Play className="mr-2 h-4 w-4" />
-                            Start Diagnostics
+                            Mulai Diagnostik
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

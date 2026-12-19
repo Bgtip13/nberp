@@ -14,8 +14,8 @@ export const viewport: Viewport = {
 }
 
 export const metadata = {
-  title: 'NB Projects Driver App',
-  description: 'Mobile app for NB Projects drivers',
+  title: 'Aplikasi Pengemudi NB Projects',
+  description: 'Aplikasi mobile untuk pengemudi NB Projects',
   authors: [{ name: 'NB Projects' }],
   creator: 'NB Projects',
   manifest: '/manifest.json',
@@ -29,7 +29,7 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'NB Projects Driver'
+    title: 'Pengemudi NB Projects'
   }
 }
 

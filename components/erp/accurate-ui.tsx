@@ -123,18 +123,58 @@ export const accPrimaryBtn =
 export const accOutlineBtn =
     'inline-flex h-9 items-center justify-center gap-1 rounded border border-sky-600 bg-white px-3 text-[13px] text-sky-800 hover:bg-sky-50 disabled:opacity-50'
 
-/** Ikon filter di ujung baris chip (tombol biru muda). */
-export function FilterReset({ active, onReset }: { active: boolean; onReset: () => void }) {
+/**
+ * Tombol filter di ujung baris chip: menu berisi filter yang sedang aktif
+ * (bisa dihapus satu per satu) dan "Hapus semua filter".
+ */
+export function FilterReset({
+    active, onReset, items = [],
+}: { active: boolean; onReset: () => void; items?: { label: string; onClear: () => void }[] }) {
+    const [open, setOpen] = useState(false)
+    const ref = useClickOutside<HTMLDivElement>(() => setOpen(false))
     return (
-        <button
-            type="button"
-            onClick={onReset}
-            title={active ? 'Hapus semua filter' : 'Filter'}
-            className="flex h-9 items-center gap-1 rounded border border-sky-400 bg-sky-100 px-2.5 text-sky-800 hover:bg-sky-200"
-        >
-            {active ? <X className="h-4 w-4" /> : <Filter className="h-4 w-4" />}
-            <ChevronDown className="h-3 w-3" />
-        </button>
+        <div ref={ref} className="relative">
+            <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                title="Filter aktif"
+                aria-label="Filter aktif"
+                className={cn(
+                    'flex h-9 items-center gap-1 rounded border px-2.5 hover:bg-sky-200',
+                    active ? 'border-sky-500 bg-sky-200 text-sky-900' : 'border-sky-400 bg-sky-100 text-sky-800',
+                )}
+            >
+                <Filter className="h-4 w-4" />
+                {active && <span className="text-xs font-semibold">{items.length || ''}</span>}
+                <ChevronDown className="h-3 w-3" />
+            </button>
+            {open && (
+                <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded border border-slate-300 bg-white py-1 shadow-lg">
+                    <div className="px-3 py-1 text-[11px] font-semibold uppercase text-slate-400">Filter aktif</div>
+                    {items.length === 0 ? (
+                        <p className="px-3 py-2 text-[13px] text-slate-500">Belum ada filter aktif. Pilih filter pada tombol di sebelah kiri.</p>
+                    ) : (
+                        <>
+                            {items.map(i => (
+                                <div key={i.label} className="flex items-center justify-between gap-2 px-3 py-1.5 text-[13px] text-slate-700 hover:bg-slate-50">
+                                    <span className="truncate">{i.label}</span>
+                                    <button type="button" aria-label={`Hapus filter ${i.label}`} onClick={i.onClear} className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-red-600">
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            ))}
+                            <button
+                                type="button"
+                                onClick={() => { onReset(); setOpen(false) }}
+                                className="mt-1 w-full border-t border-slate-200 px-3 py-2 text-left text-[13px] font-medium text-sky-800 hover:bg-sky-50"
+                            >
+                                Hapus semua filter
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
+        </div>
     )
 }
 

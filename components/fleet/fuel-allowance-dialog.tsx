@@ -1,34 +1,17 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog'
-import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-} from '@/components/ui/form'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
-import {
-    useCreateFuelAllowance,
-    useUpdateFuelAllowance,
-    useIssueFuelAllowance,
-    useReturnFuelAllowanceCash
-} from '@/lib/queries/fleet-workflow'
+import { useCreateFuelAllowance, useUpdateFuelAllowance, useIssueFuelAllowance, useReturnFuelAllowanceCash } from '@/lib/queries/fleet-workflow'
 import { Fuel, Banknote, ArrowDownLeft, CheckCircle, AlertCircle } from 'lucide-react'
 import type { FleetFuelAllowance } from '@/types/fleet'
 import { formatCurrency } from '@/lib/utils'
@@ -242,14 +225,13 @@ export function FuelAllowanceDialog({
                                     Pengemudi memiliki {formatCurrency(outstanding)} sisa yang harus dikembalikan
                                 </p>
                                 <div className="flex gap-2">
-                                    <Input
-                                        type="number"
-                                        placeholder="Masukkan jumlah pengembalian"
-                                        value={returnAmount}
-                                        onChange={(e) => setReturnAmount(e.target.value)}
-                                        max={outstanding}
-                                        className="flex-1"
-                                    />
+                                    <div className="flex-1">
+                                        <CurrencyInput
+                                            placeholder="Jumlah pengembalian"
+                                            value={Number(returnAmount) || 0}
+                                            onValueChange={(v) => setReturnAmount(v ? String(v) : '')}
+                                        />
+                                    </div>
                                     <Button
                                         onClick={handleReturnCash}
                                         disabled={returnCash.isPending || !returnAmount || parseFloat(returnAmount) <= 0}
@@ -332,12 +314,7 @@ export function FuelAllowanceDialog({
                                         <FormItem>
                                             <FormLabel>Anggaran Biaya (Rp)</FormLabel>
                                             <FormControl>
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    placeholder="0.00"
-                                                    {...field}
-                                                />
+                                                <CurrencyInput value={Number(field.value) || 0} onValueChange={field.onChange} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>

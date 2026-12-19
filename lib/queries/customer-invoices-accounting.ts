@@ -13,22 +13,31 @@ export function useCustomerInvoices() {
             } catch {
                 // best-effort sync; list should still load
             }
+            // Query inti: hanya relasi yang pasti ada. Gagal di sini = daftar memang tidak bisa dimuat.
             const { data, error } = await supabase
                 .from('customer_invoices_accounting')
-                .select(`
-                    *,
-                    customers (id, name, customer_code),
-                    locations (name, code),
-                    inventory_locations (location_name, location_code),
-                    sales_orders (
-                        id,
-                        location_id,
-                        warehouse_id,
-                        locations (name, code),
-                        inventory_locations (location_name, location_code)
-                    )
-                `)
+                .select('*, customers (id, name, customer_code)')
                 .order('invoice_date', { ascending: false })
+
+            // Info lokasi bersifat tambahan: bila relasinya tidak cocok di database, daftar tetap tampil.
+            const locationById = new Map<string, any>()
+            try {
+                const { data: extra, error: extraError } = await supabase
+                    .from('customer_invoices_accounting')
+                    .select(`
+                        id,
+                        locations (name, code),
+                        inventory_locations (location_name, location_code),
+                        sales_orders (
+                            id,
+                            locations (name, code),
+                            inventory_locations (location_name, location_code)
+                        )
+                    `)
+                if (!extraError) (extra || []).forEach((row: any) => locationById.set(row.id, row))
+            } catch {
+                // abaikan
+            }
 
             const formatStoreName = (name: string) => {
                 return name
@@ -63,12 +72,13 @@ export function useCustomerInvoices() {
                     return `${formatStoreName(location.name)}${code}`
                 }
 
-                return 'No Location'
+                return 'Tanpa lokasi'
             }
 
             if (error) throw error
 
-            return (data || []).map((invoice: any) => {
+            return (data || []).map((raw: any) => {
+                const invoice = { ...raw, ...(locationById.get(raw.id) || {}) }
                 const totalAmount = Number(invoice.total_amount || 0)
                 const amountReceived = Number(invoice.amount_received || 0)
                 const amountDue = Number(invoice.amount_due ?? (totalAmount - amountReceived))

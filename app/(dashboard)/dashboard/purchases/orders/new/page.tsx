@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
@@ -15,7 +16,7 @@ import { useVendors } from '@/lib/queries/vendors'
 import { useProducts } from '@/lib/queries/products'
 import { useLocations } from '@/lib/queries/locations'
 import { useCreatePurchaseOrder } from '@/lib/queries/purchase-orders'
-import { formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 
 type POItem = {
     id: string
@@ -246,9 +247,9 @@ export default function NewPurchaseOrderPage() {
                                                     <Input className="h-8 text-right" type="number" step="0.001" min={0} value={it.quantity} onChange={e => updateItem(it.id, { quantity: Number(e.target.value) })} />
                                                 </td>
                                                 <td className="px-3 py-1.5">
-                                                    <Input className="h-8 text-right" type="number" step="0.01" min={0} value={it.unit_price} onChange={e => updateItem(it.id, { unit_price: Number(e.target.value) })} />
+                                                    <CurrencyInput className="h-8" value={it.unit_price} onValueChange={v => updateItem(it.id, { unit_price: v })} />
                                                 </td>
-                                                <td className="px-3 py-2 text-right font-medium tabular-nums">{formatNumber(it.line_total, 0)}</td>
+                                                <td className="px-3 py-2 text-right font-medium tabular-nums">{formatCurrency(it.line_total)}</td>
                                                 <td className="px-2 py-2 text-center">
                                                     <button type="button" aria-label="Hapus baris" onClick={() => handleRemoveItem(it.id)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600">
                                                         <Trash2 className="h-4 w-4" />
@@ -284,8 +285,8 @@ export default function NewPurchaseOrderPage() {
 
             <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
                 <div className="flex w-full max-w-md flex-wrap rounded border border-slate-300 bg-white">
-                    <TotalBox label="Sub Total">{formatNumber(subtotal, 0)}</TotalBox>
-                    <TotalBox label="Total" strong>{formatNumber(subtotal, 0)}</TotalBox>
+                    <TotalBox label="Sub Total">{formatCurrency(subtotal)}</TotalBox>
+                    <TotalBox label="Total" strong>{formatCurrency(subtotal)}</TotalBox>
                 </div>
             </div>
         </div>

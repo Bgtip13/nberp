@@ -7,7 +7,7 @@ import { usePaymentVouchers } from '@/lib/queries/payment-vouchers'
 import { usePermission } from '@/components/providers/auth-provider'
 import { VoucherDialog } from '@/components/accounting/voucher-dialog'
 import { PermissionGuard } from '@/components/permission-guard'
-import { formatDate, formatCurrency, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 
 export default function PaymentVouchersPage() {
     return (
@@ -63,7 +63,7 @@ function PaymentVouchersContent() {
                 { key: 'method', label: 'Metode', width: 'w-36', render: v => v.payment_method, sort: v => String(v.payment_method || '') },
                 { key: 'bank', label: 'Rekening', width: 'w-48', optional: true, render: v => (v as any).bank_accounts?.account_name || '', sort: v => (v as any).bank_accounts?.account_name || '' },
                 { key: 'ref', label: 'Referensi', width: 'w-40', optional: true, render: v => (v as any).reference_number || '', sort: v => (v as any).reference_number || '' },
-                { key: 'amount', label: 'Jumlah', width: 'w-40', align: 'right', render: v => formatNumber(v.amount, 0), sort: v => Number(v.amount || 0), csv: v => v.amount },
+                { key: 'amount', label: 'Jumlah', width: 'w-40', align: 'right', render: v => formatCurrency(v.amount), sort: v => Number(v.amount || 0), csv: v => v.amount },
             ]}
         />
         <VoucherDialog kind="payment" open={isNewOpen} onOpenChange={setIsNewOpen} initialPartyId={searchParams.get('vendor') || undefined} />

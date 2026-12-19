@@ -7,14 +7,7 @@ import { useStockAdjustment } from '@/lib/queries/stock-adjustments'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ArrowLeft, Warehouse, Calendar, StickyNote, Activity } from 'lucide-react'
 import { format } from 'date-fns'
 

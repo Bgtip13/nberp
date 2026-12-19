@@ -180,7 +180,16 @@ export function AccurateList<T extends { id: string }>({
                             width="w-64"
                         />
                     ))}
-                    <FilterReset active={filtersActive} onReset={() => setFv({})} />
+                    <FilterReset
+                        active={filtersActive}
+                        onReset={() => setFv({})}
+                        items={filters
+                            .filter(f => (fv[f.key] || 'all') !== 'all')
+                            .map(f => ({
+                                label: `${f.label}: ${f.options.find(o => o.value === fv[f.key])?.label ?? fv[f.key]}`,
+                                onClear: () => setFv(p => ({ ...p, [f.key]: 'all' })),
+                            }))}
+                    />
                 </div>
             )}
 

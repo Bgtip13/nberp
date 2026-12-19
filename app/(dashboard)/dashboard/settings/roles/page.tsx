@@ -1,5 +1,6 @@
 'use client';
 
+import { permissionDescription, permissionGroupTitle, permissionTitle } from '@/lib/permission-labels'
 import { AccListFrame } from '@/components/erp/accurate-list'
 import React, { useState, useEffect } from 'react';
 import { Shield, Plus, Save, Trash2, Check, ChevronRight } from 'lucide-react';
@@ -162,6 +163,8 @@ function RoleManagementContent() {
         }
     };
 
+    const [permQuery, setPermQuery] = useState('');
+
     const togglePermission = (id: string) => {
         setRolePermissions(prev =>
             prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
@@ -174,6 +177,23 @@ function RoleManagementContent() {
         acc[key].push(p);
         return acc;
     }, {});
+
+    const setGroupSelected = (ids: string[], selected: boolean) => {
+        setRolePermissions(prev => {
+            const rest = prev.filter(id => !ids.includes(id));
+            return selected ? [...rest, ...ids] : rest;
+        });
+    };
+
+    const visibleGroups = Object.entries(groupedPermissions)
+        .map(([title, perms]: [string, any]) => {
+            const q = permQuery.trim().toLowerCase();
+            const shown = q
+                ? perms.filter((p: any) => `${permissionGroupTitle(p)} ${permissionTitle(p)} ${permissionDescription(p)} ${p.permission_code}`.toLowerCase().includes(q))
+                : perms;
+            return [title, perms, shown] as [string, any[], any[]];
+        })
+        .filter(([, , shown]) => shown.length > 0);
 
     const normalizePermissionCode = (code: string) => code.replace(/:/g, '.');
 
@@ -209,9 +229,9 @@ function RoleManagementContent() {
                     </PermissionGuard>
                 </div></>}>
 
-            <div className="grid grid-cols-12 gap-6 flex-1 min-h-0 overflow-hidden">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
                 {/* Roles Side List */}
-                <Card className="col-span-4 flex flex-col overflow-hidden">
+                <Card className="flex flex-col overflow-hidden lg:sticky lg:top-0 lg:col-span-4 lg:max-h-[calc(100vh-13rem)]">
                     <CardHeader>
                         <CardTitle className="text-lg">Peran</CardTitle>
                     </CardHeader>
@@ -235,11 +255,11 @@ function RoleManagementContent() {
                 </Card>
 
                 {/* Permissions Grid */}
-                <Card className="col-span-8 flex flex-col overflow-hidden">
+                <Card className="flex flex-col lg:col-span-8">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>
                             <CardTitle className="text-xl">
-                                {selectedRole ? `Allowances for ${selectedRole.role_name}` : 'Pilih Peran'}
+                                {selectedRole ? `Izin akses untuk ${selectedRole.role_name}` : 'Pilih Peran'}
                             </CardTitle>
                             <CardDescription>
                                 {selectedRole?.description || 'Pilih peran di sebelah kiri untuk mengatur izin aksesnya.'}
@@ -252,34 +272,61 @@ function RoleManagementContent() {
                             </Button>
                         )}
                     </CardHeader>
-                    <CardContent className="flex-1 overflow-y-auto pt-0">
+                    <CardContent className="pt-0">
                         {loading ? (
                             <div className="flex items-center justify-center py-20">Memuat izin akses...</div>
                         ) : (
-                            <div className="space-y-8">
-                                {Object.entries(groupedPermissions).map(([title, perms]: [string, any]) => (
-                                    <div key={title} className="space-y-4">
-                                        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground border-b pb-1">{title}</h3>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            {perms.map((p: any) => (
-                                                <div key={p.id} className="flex items-start space-x-3 space-y-0 border p-3 rounded-md hover:border-primary transition-colors cursor-pointer" onClick={() => togglePermission(p.id)}>
-                                                    <Checkbox
-                                                        checked={rolePermissions.includes(p.id)}
-                                                        onCheckedChange={() => togglePermission(p.id)}
-                                                    />
-                                                    <div className="space-y-1 leading-none">
-                                                        <Label className="text-sm font-medium leading-none cursor-pointer">
-                                                            {p.action.charAt(0).toUpperCase() + p.action.slice(1)} {p.resource}
-                                                        </Label>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {p.description}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            ))}
+                            <div className="space-y-6">
+                                <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-3 bg-white px-1 py-2">
+                                    <Input
+                                        value={permQuery}
+                                        onChange={(e) => setPermQuery(e.target.value)}
+                                        placeholder="Cari izin akses (mis. faktur, jurnal, hapus)..."
+                                        className="max-w-sm"
+                                    />
+                                    <span className="text-sm text-muted-foreground">
+                                        {rolePermissions.length} dari {permissions.length} izin dipilih
+                                    </span>
+                                </div>
+                                {visibleGroups.length === 0 && (
+                                    <p className="py-10 text-center text-sm text-muted-foreground">Tidak ada izin yang cocok dengan pencarian.</p>
+                                )}
+                                {visibleGroups.map(([title, perms, shown]) => {
+                                    const ids: string[] = perms.map((p: any) => p.id);
+                                    const selectedCount = ids.filter(id => rolePermissions.includes(id)).length;
+                                    const allSelected = selectedCount === ids.length;
+                                    return (
+                                        <div key={title} className="space-y-3">
+                                            <div className="flex items-center justify-between border-b pb-1">
+                                                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                                                    {permissionGroupTitle(perms[0])}
+                                                    <span className="ml-2 font-normal normal-case tracking-normal">({selectedCount}/{ids.length})</span>
+                                                </h3>
+                                                <button
+                                                    type="button"
+                                                    className="text-xs text-sky-700 hover:underline"
+                                                    onClick={() => setGroupSelected(ids, !allSelected)}
+                                                >
+                                                    {allSelected ? 'Kosongkan semua' : 'Pilih semua'}
+                                                </button>
+                                            </div>
+                                            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                                                {shown.map((p: any) => (
+                                                    <label key={p.id} className="flex cursor-pointer items-start space-x-3 rounded-md border p-3 transition-colors hover:border-primary">
+                                                        <Checkbox
+                                                            checked={rolePermissions.includes(p.id)}
+                                                            onCheckedChange={() => togglePermission(p.id)}
+                                                        />
+                                                        <div className="space-y-1 leading-none">
+                                                            <div className="text-sm font-medium leading-none">{permissionTitle(p)}</div>
+                                                            <p className="text-xs text-muted-foreground">{permissionDescription(p)}</p>
+                                                        </div>
+                                                    </label>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         )}
                     </CardContent>

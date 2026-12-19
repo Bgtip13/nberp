@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { formatCurrency } from '@/lib/utils'
 import { useState, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -9,10 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import {
-    MapPin, Navigation, StopCircle, CheckCircle, XCircle,
-    Fuel, Banknote, ArrowDownLeft, Clock, Truck
-} from 'lucide-react'
+import { MapPin, Navigation, StopCircle, CheckCircle, XCircle, Fuel, Banknote, ArrowDownLeft, Truck } from 'lucide-react'
 import { useAuth } from '@/components/providers/auth-provider'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
@@ -311,7 +309,7 @@ export default function TripPage() {
                                 disabled={issueCash.isPending}
                             >
                                 <Banknote className="w-4 h-4 mr-2" />
-                                {issueCash.isPending ? 'Memberikan...' : `Issue Cash (Rp ${allowance.budgeted_cost?.toLocaleString('id-ID')})`}
+                                {issueCash.isPending ? 'Memberikan...' : `Berikan Uang Saku (${formatCurrency(allowance.budgeted_cost || 0)})`}
                             </Button>
                         )}
 
@@ -320,13 +318,13 @@ export default function TripPage() {
                             <div className="space-y-2">
                                 <p className="text-sm text-amber-700">Kembalikan sisa uang:</p>
                                 <div className="flex gap-2">
-                                    <Input
-                                        type="number"
-                                        placeholder="Jumlah"
-                                        value={returnAmount}
-                                        onChange={(e) => setReturnAmount(e.target.value)}
-                                        className="flex-1"
-                                    />
+                                    <div className="flex-1">
+                                        <CurrencyInput
+                                            placeholder="Jumlah"
+                                            value={Number(returnAmount) || 0}
+                                            onValueChange={(v) => setReturnAmount(v ? String(v) : '')}
+                                        />
+                                    </div>
                                     <Button
                                         variant="outline"
                                         onClick={() => setReturnAmount(outstanding.toString())}
@@ -377,7 +375,7 @@ export default function TripPage() {
                                 type="number"
                                 value={endOdometer}
                                 onChange={(e) => setEndOdometer(e.target.value)}
-                                placeholder="e.g. 15020"
+                                placeholder="mis. 15020"
                                 autoFocus
                             />
                         </div>

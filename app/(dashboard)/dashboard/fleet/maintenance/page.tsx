@@ -1,7 +1,7 @@
 'use client'
 
 import { AccurateList, dateFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
-import { formatCurrency, formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { useEffect, useMemo, useState } from "react"
 import { PermissionGuard } from "@/components/permission-guard"
 import { createClient } from "@/lib/supabase/client"
@@ -114,7 +114,7 @@ function MaintenanceContent() {
                     { key: 'service_type', label: 'Tipe', width: 'w-44', render: r => r.service_type, sort: r => String(r.service_type || '') },
                     { key: 'description', label: 'Deskripsi', optional: true, render: r => r.description, sort: r => String(r.description || '') },
                     { key: 'vendor', label: 'Bengkel / Pemasok', width: 'w-48', render: r => r.vendor_name, sort: r => String(r.vendor_name || '') },
-                    { key: 'cost', label: 'Biaya', width: 'w-40', align: 'right', render: r => formatNumber(Number(r.cost || 0), 0), sort: r => Number(r.cost || 0), csv: r => r.cost },
+                    { key: 'cost', label: 'Biaya', width: 'w-40', align: 'right', render: r => formatCurrency(Number(r.cost || 0)), sort: r => Number(r.cost || 0), csv: r => r.cost },
                 ]}
                 rowActions={r => [
                     { label: 'Ubah', icon: <Pencil className="h-4 w-4" />, onClick: () => setEditingMaintenance(r) },

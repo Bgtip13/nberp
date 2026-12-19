@@ -13,7 +13,7 @@ import { useCreatePaymentVoucher } from '@/lib/queries/payment-vouchers'
 import { useBankAccounts } from '@/lib/queries/bank-accounts'
 import { PermissionGuard } from '@/components/permission-guard'
 import { CheckCircle, Pencil, CreditCard, XCircle, Eye, Banknote } from 'lucide-react'
-import { formatDate, formatCurrency, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { VendorBill } from '@/lib/types/database'
 import { statusLabel } from '@/lib/status-labels'
 
@@ -118,8 +118,8 @@ function VendorBillsContent() {
                     { key: 'due_date', label: 'Jatuh Tempo', width: 'w-32', optional: true, render: b => formatDate(b.due_date), sort: b => new Date(b.due_date).getTime(), csv: b => formatDate(b.due_date) },
                     { key: 'status', label: 'Status', width: 'w-40', render: b => <StatusBy status={b.status} label={billLabel(b.status)} />, sort: b => billLabel(b.status), csv: b => billLabel(b.status) },
                     { key: 'pay', label: 'Pembayaran', width: 'w-36', optional: true, render: b => <StatusBy status={b.payment_status} />, sort: b => b.payment_status || '', csv: b => statusLabel(b.payment_status) },
-                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: b => formatNumber(b.total_amount, 0), sort: b => Number(b.total_amount || 0), csv: b => b.total_amount },
-                    { key: 'amount_due', label: 'Sisa', width: 'w-40', align: 'right', render: b => formatNumber(b.amount_due, 0), sort: b => Number(b.amount_due || 0), csv: b => b.amount_due },
+                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: b => formatCurrency(b.total_amount), sort: b => Number(b.total_amount || 0), csv: b => b.total_amount },
+                    { key: 'amount_due', label: 'Sisa', width: 'w-40', align: 'right', render: b => formatCurrency(b.amount_due), sort: b => Number(b.amount_due || 0), csv: b => b.amount_due },
                 ]}
                 rowActions={b => {
                     const isPayable = ['approved', 'posted', 'goods_received'].includes(b.status)

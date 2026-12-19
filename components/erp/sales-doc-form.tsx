@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { format, addDays } from 'date-fns'
@@ -328,8 +329,8 @@ export function SalesDocForm({
                                 <td className="border border-slate-200"><Input className={cell} type="number" min={0} step="any" value={i.quantity} disabled={disabled}
                                     onChange={e => patchItem(i.key, { quantity: num(e.target.value) })} /></td>
                                 <td className="border border-slate-200 px-2 text-xs text-slate-600">{i.uom || (productMap.get(i.product_id) as any)?.units_of_measure?.code || '—'}</td>
-                                <td className="border border-slate-200"><Input className={cell} type="number" min={0} step="any" value={i.unit_price} disabled={disabled}
-                                    onChange={e => patchItem(i.key, { unit_price: num(e.target.value) })} /></td>
+                                <td className="border border-slate-200"><CurrencyInput className={cell} value={i.unit_price} disabled={disabled} prefix={false}
+                                    onValueChange={v => patchItem(i.key, { unit_price: v })} /></td>
                                 <td className="border border-slate-200"><Input className={cell} type="number" min={0} max={100} step="any" value={i.discount_percentage} disabled={disabled}
                                     onChange={e => patchItem(i.key, { discount_percentage: num(e.target.value) })} /></td>
                                 <td className="border border-slate-200"><Input className={cell} type="number" min={0} max={100} step="any" value={i.tax_percentage} disabled={disabled}
@@ -384,8 +385,7 @@ export function SalesDocForm({
                         </span></div>
                     <div className="flex justify-between"><span className="text-slate-600">Pajak</span><span>{formatCurrency(totals.taxAmount)}</span></div>
                     <div className="flex items-center justify-between gap-2"><span className="text-slate-600">Biaya kirim</span>
-                        <Input className="h-7 w-32 text-right" type="number" min={0} step="any" value={v.shipping} disabled={disabled}
-                            onChange={e => set('shipping', Math.max(0, num(e.target.value)))} /></div>
+                        <div className="w-36"><CurrencyInput className="h-7" value={v.shipping} disabled={disabled} onValueChange={val => set('shipping', Math.max(0, val))} /></div></div>
                     <div className="flex justify-between border-t-2 border-slate-400 pt-2 text-base font-bold text-slate-900">
                         <span>Total</span><span>{formatCurrency(totals.total)}</span>
                     </div>

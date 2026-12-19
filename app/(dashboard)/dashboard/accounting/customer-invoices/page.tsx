@@ -8,7 +8,7 @@ import { useBankAccounts } from '@/lib/queries/bank-accounts'
 import { PermissionGuard } from '@/components/permission-guard'
 import { Eye, Download, Printer, CreditCard } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { formatDate, formatCurrency, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { generateInvoicePDF } from '@/lib/utils/export'
@@ -245,8 +245,8 @@ function CustomerInvoicesContent() {
                     { key: 'due_date', label: 'Jatuh Tempo', width: 'w-32', optional: true, render: i => formatDate(i.due_date), sort: i => new Date(i.due_date).getTime(), csv: i => formatDate(i.due_date) },
                     { key: 'status', label: 'Status', width: 'w-36', render: i => <StatusBy status={i.status} />, sort: i => statusLabel(i.status), csv: i => statusLabel(i.status) },
                     { key: 'pay', label: 'Pembayaran', width: 'w-36', render: i => <StatusBy status={i.payment_status} />, sort: i => i.payment_status || '', csv: i => statusLabel(i.payment_status) },
-                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: i => formatNumber(Number(i.total_amount || 0), 0), sort: i => Number(i.total_amount || 0), csv: i => i.total_amount },
-                    { key: 'amount_due', label: 'Sisa', width: 'w-40', align: 'right', render: i => formatNumber(dueOf(i), 0), sort: i => dueOf(i), csv: i => dueOf(i) },
+                    { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: i => formatCurrency(Number(i.total_amount || 0)), sort: i => Number(i.total_amount || 0), csv: i => i.total_amount },
+                    { key: 'amount_due', label: 'Sisa', width: 'w-40', align: 'right', render: i => formatCurrency(dueOf(i)), sort: i => dueOf(i), csv: i => dueOf(i) },
                 ]}
                 rowActions={i => {
                     const isPaid = Number(i.amount_due || 0) <= 0

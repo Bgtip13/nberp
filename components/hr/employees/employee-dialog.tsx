@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useState, useEffect } from 'react'
 import {
     Dialog,
@@ -225,14 +226,7 @@ export function EmployeeDialog({ open, onOpenChange, employee }: EmployeeDialogP
                         <div className="grid grid-cols-2 gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="basic_salary">Gaji Pokok (Rp) *</Label>
-                                <Input
-                                    id="basic_salary"
-                                    name="basic_salary"
-                                    type="number"
-                                    defaultValue={employee?.basic_salary || 0}
-                                    placeholder="0.00"
-                                    required
-                                />
+                                <CurrencyInput id="basic_salary" name="basic_salary" defaultValue={Number(employee?.basic_salary || 0)} required />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="employment_status">Status</Label>

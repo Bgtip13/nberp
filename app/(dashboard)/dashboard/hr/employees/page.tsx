@@ -9,7 +9,7 @@ import { usePermission } from '@/components/providers/auth-provider'
 import { EmployeeDialog } from '@/components/hr/employees/employee-dialog'
 import { useEmployees, useUpdateEmployee } from '@/lib/queries/hr'
 import { statusLabel } from '@/lib/status-labels'
-import { formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 export default function EmployeesPage() {
@@ -76,7 +76,7 @@ function EmployeesContent() {
                     { key: 'name', label: 'Nama Karyawan', render: e => e.full_name, sort: e => (e.full_name || '').toLowerCase() },
                     { key: 'dept', label: 'Departemen', width: 'w-44', render: e => e.department?.name || '-', sort: e => e.department?.name || '' },
                     { key: 'designation', label: 'Jabatan', width: 'w-48', render: e => e.designation, sort: e => e.designation || '' },
-                    { key: 'salary', label: 'Gaji Pokok', width: 'w-40', align: 'right', optional: true, render: e => formatNumber(Number(e.basic_salary || 0), 0), sort: e => Number(e.basic_salary || 0), csv: e => e.basic_salary },
+                    { key: 'salary', label: 'Gaji Pokok', width: 'w-40', align: 'right', optional: true, render: e => formatCurrency(Number(e.basic_salary || 0)), sort: e => Number(e.basic_salary || 0), csv: e => e.basic_salary },
                     { key: 'commission', label: 'Komisi (%)', width: 'w-32', align: 'right', optional: true, render: e => (e.commission_rate ? `${e.commission_rate}%` : '-'), sort: e => Number(e.commission_rate || 0), csv: e => e.commission_rate },
                     { key: 'status', label: 'Status', width: 'w-40', render: e => <StatusBy status={e.employment_status} />, sort: e => statusLabel(e.employment_status), csv: e => statusLabel(e.employment_status) },
                 ]}

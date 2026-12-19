@@ -1,14 +1,12 @@
 'use client'
 
 import { formatCurrency } from '@/lib/utils'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useProducts } from '@/lib/queries/products'
 import { useLocationStock } from '@/lib/queries/inventory'
-import { useLocations } from '@/lib/queries/locations'
-import { useCustomers, useSearchCustomers } from '@/lib/queries/customers'
+import { useSearchCustomers } from '@/lib/queries/customers'
 import { useCreatePOSSale } from '@/lib/queries/pos-sales'
-import { useAuth } from '@/components/providers/auth-provider'
 import { useLocation } from '@/components/providers/location-provider'
 import { PermissionGuard } from '@/components/permission-guard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,26 +14,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
-import {
-    Search, ShoppingCart, Trash2, Plus, Minus,
-    User, CreditCard, DollarSign, Receipt
-} from 'lucide-react'
+import { Search, ShoppingCart, Trash2, Plus, Minus, User, CreditCard, DollarSign, Receipt } from 'lucide-react'
 import type { CartItem } from '@/lib/types/database'
 import { QuickAddCustomer } from '@/components/pos/quick-add-customer'
 import Link from 'next/link'

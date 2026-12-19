@@ -15,7 +15,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { PermissionGuard } from '@/components/permission-guard'
 import { useSalesOrder } from '@/lib/queries/sales-orders'
 import { createSalesOrderPDF } from '@/lib/utils/export'
@@ -195,8 +195,8 @@ function SalesOrderDetailsContent() {
                                                 )}
                                             </TableCell>
                                             <TableCell className="text-right">{item.quantity}</TableCell>
-                                            <TableCell className="text-right">{item.unit_price.toLocaleString('id-ID')}</TableCell>
-                                            <TableCell className="text-right">{item.line_total.toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.unit_price)}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.line_total)}</TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
@@ -252,23 +252,23 @@ function SalesOrderDetailsContent() {
                         <CardContent className="space-y-2">
                             <div className="flex items-center justify-between text-sm">
                                 <span>Subtotal</span>
-                                <span>{order.subtotal.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(order.subtotal)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Diskon</span>
-                                <span>{order.discount_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(order.discount_amount)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Pajak</span>
-                                <span>{order.tax_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(order.tax_amount)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Pengiriman</span>
-                                <span>{order.shipping_charges.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(order.shipping_charges)}</span>
                             </div>
                             <div className="flex items-center justify-between text-lg font-semibold border-t pt-2">
                                 <span>Total</span>
-                                <span>{order.total_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(order.total_amount)}</span>
                             </div>
                         </CardContent>
                     </Card>

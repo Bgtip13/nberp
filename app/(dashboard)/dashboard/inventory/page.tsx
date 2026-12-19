@@ -194,7 +194,7 @@ function InventoryContent() {
                                                             {stock.quantity_available.toLocaleString('id-ID')}
                                                         </TableCell>
                                                         <TableCell className="text-right text-slate-600">
-                                                            {stock.total_value.toLocaleString('id-ID')}
+                                                            {formatCurrency(stock.total_value)}
                                                         </TableCell>
                                                         <TableCell>
                                                             <Badge variant={isLow ? 'destructive' : 'default'} className="rounded-full px-2 py-0.5">

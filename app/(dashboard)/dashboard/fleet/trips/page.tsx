@@ -1,7 +1,7 @@
 'use client'
 
 import { AccurateList, StatusBy, dateFilter, fieldFilter, type AccAction } from '@/components/erp/accurate-list'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, formatCurrency } from '@/lib/utils'
 import { useEffect, useMemo, useState } from "react"
 import { PermissionGuard } from "@/components/permission-guard"
 import { createClient } from "@/lib/supabase/client"
@@ -190,7 +190,7 @@ function TripsContent() {
                         { key: 'log_date', label: 'Tanggal', width: 'w-44', render: l => format(new Date(l.log_date), "dd MMM yyyy, HH:mm", { locale: idLocale }), sort: l => new Date(l.log_date).getTime(), csv: l => format(new Date(l.log_date), 'dd/MM/yyyy HH:mm') },
                         { key: 'vehicle', label: 'Kendaraan', render: l => (l as any).vehicle?.registration_number, sort: l => (l as any).vehicle?.registration_number || '' },
                         { key: 'liters', label: 'Liter', width: 'w-32', align: 'right', render: l => `${formatNumber(Number(l.liters || 0))} L`, sort: l => Number(l.liters || 0), csv: l => l.liters },
-                        { key: 'total_cost', label: 'Biaya', width: 'w-40', align: 'right', render: l => formatNumber(Number(l.total_cost ?? 0), 0), sort: l => Number(l.total_cost ?? 0), csv: l => l.total_cost },
+                        { key: 'total_cost', label: 'Biaya', width: 'w-40', align: 'right', render: l => formatCurrency(Number(l.total_cost ?? 0)), sort: l => Number(l.total_cost ?? 0), csv: l => l.total_cost },
                         { key: 'odometer', label: 'Odometer (km)', width: 'w-44', align: 'right', render: l => l.odometer_reading?.toLocaleString('id-ID'), sort: l => Number(l.odometer_reading || 0), csv: l => l.odometer_reading },
                     ]}
                 />

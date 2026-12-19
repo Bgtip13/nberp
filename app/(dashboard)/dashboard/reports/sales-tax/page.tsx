@@ -39,43 +39,43 @@ function SalesTaxReportContent() {
 
         // Summary Sheet
         const summaryData = [
-            ['SALES TAX MONTHLY RETURN'],
-            ['Federal Board of Revenue (FBR) - Pakistan'],
+            ['LAPORAN PPN (MASA)'],
+            ['Direktorat Jenderal Pajak (DJP) - Indonesia'],
             [''],
-            ['Tax Period:', report.period],
+            ['Masa Pajak:', report.period],
             [''],
-            ['SUMMARY'],
-            ['Description', 'Amount (Rp)'],
-            ['Total Sales', report.total_sales.toLocaleString('id-ID')],
-            ['Taxable Sales', report.taxable_sales.toLocaleString('id-ID')],
-            ['Exempt Sales', report.exempt_sales.toLocaleString('id-ID')],
+            ['RINGKASAN'],
+            ['Uraian', 'Jumlah (Rp)'],
+            ['Total Penjualan', report.total_sales],
+            ['Penjualan Kena Pajak', report.taxable_sales],
+            ['Penjualan Dikecualikan', report.exempt_sales],
             [''],
-            ['Output Tax (Sales Tax Collected)', report.output_tax.toLocaleString('id-ID')],
-            ['Input Tax (Sales Tax Paid)', report.input_tax.toLocaleString('id-ID')],
+            ['PPN Keluaran (dipungut)', report.output_tax],
+            ['PPN Masukan (dibayar)', report.input_tax],
             [''],
-            ['Net Payable / (Refundable)', report.net_payable.toLocaleString('id-ID')],
+            ['Kurang Bayar / (Lebih Bayar)', report.net_payable],
         ]
         const summarySheet = XLSX.utils.aoa_to_sheet(summaryData)
-        XLSX.utils.book_append_sheet(wb, summarySheet, 'Summary')
+        XLSX.utils.book_append_sheet(wb, summarySheet, 'Ringkasan')
 
         // Sales by Rate Sheet
         const rateData = [
-            ['SALES BREAKDOWN BY TAX RATE'],
+            ['PENJUALAN MENURUT TARIF PAJAK'],
             [''],
-            ['Tax Rate (%)', 'Taxable Amount (Rp)', 'Tax Amount (Rp)'],
+            ['Tarif (%)', 'Dasar Pengenaan Pajak (Rp)', 'Jumlah Pajak (Rp)'],
             ...report.sales_by_rate.map((item) => [
                 item.rate,
-                item.amount.toLocaleString('id-ID'),
-                item.tax.toLocaleString('id-ID'),
+                item.amount,
+                item.tax,
             ]),
             [''],
-            ['Total', report.taxable_sales.toLocaleString('id-ID'), report.output_tax.toLocaleString('id-ID')],
+            ['Total', report.taxable_sales, report.output_tax],
         ]
         const rateSheet = XLSX.utils.aoa_to_sheet(rateData)
-        XLSX.utils.book_append_sheet(wb, rateSheet, 'By Tax Rate')
+        XLSX.utils.book_append_sheet(wb, rateSheet, 'Per Tarif')
 
         // Export
-        XLSX.writeFile(wb, `Sales_Tax_Return_${period.label.replace(' ', '_')}.xlsx`)
+        XLSX.writeFile(wb, `PPN_Masa_${period.label.replace(' ', '_')}.xlsx`)
     }
 
     const printReport = () => {

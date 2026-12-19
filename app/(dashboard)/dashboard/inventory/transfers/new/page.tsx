@@ -13,7 +13,7 @@ import { useLocations } from '@/lib/queries/locations'
 import { useLocationStock } from '@/lib/queries/inventory'
 import { useCreateTransfer } from '@/lib/queries/stock-transfers'
 import { useAuth } from '@/components/providers/auth-provider'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, formatCurrency } from '@/lib/utils'
 
 type TransferItem = {
     id: string
@@ -238,8 +238,8 @@ export default function NewStockTransferPage() {
                                                     <td className="px-3 py-1.5">
                                                         <Input type="number" step="0.001" min={0} max={it.available_quantity} className={`h-8 text-right ${over ? 'border-red-500 text-red-600' : ''}`} value={it.quantity_requested} onChange={e => updateQty(it.id, Number(e.target.value))} />
                                                     </td>
-                                                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(it.unit_cost, 0)}</td>
-                                                    <td className="px-3 py-2 text-right font-medium tabular-nums">{formatNumber(it.quantity_requested * it.unit_cost, 0)}</td>
+                                                    <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(it.unit_cost)}</td>
+                                                    <td className="px-3 py-2 text-right font-medium tabular-nums">{formatCurrency(it.quantity_requested * it.unit_cost)}</td>
                                                     <td className="px-2 py-2 text-center">
                                                         <button type="button" aria-label="Hapus baris" onClick={() => handleRemoveItem(it.id)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                                                     </td>
@@ -274,7 +274,7 @@ export default function NewStockTransferPage() {
                 <div className="flex w-full max-w-2xl flex-wrap rounded border border-slate-300 bg-white">
                     <TotalBox label="Jumlah Barang">{formatNumber(totalItems, 0)}</TotalBox>
                     <TotalBox label="Total Kuantitas">{formatNumber(totalQuantity)}</TotalBox>
-                    <TotalBox label="Total Nilai" strong>{formatNumber(totalValue, 0)}</TotalBox>
+                    <TotalBox label="Total Nilai" strong>{formatCurrency(totalValue)}</TotalBox>
                 </div>
             </div>
         </div>

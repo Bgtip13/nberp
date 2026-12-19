@@ -1,6 +1,5 @@
 'use client';
 
-import { formatCurrency } from '@/lib/utils'
 import React, { useState, useEffect } from 'react';
 import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -99,7 +98,7 @@ interface CustomerAgingRow {
 export default function FinancialReports() {
   const [activeReport, setActiveReport] = useState<ReportType>('profit-loss');
   const [loading, setLoading] = useState(false);
-  const [dateFrom, setDateFrom] = useState('2025-07-01'); // Pakistan FY start
+  const [dateFrom, setDateFrom] = useState(`${new Date().getFullYear()}-01-01`); // tahun buku = tahun kalender
   const [dateTo, setDateTo] = useState(new Date().toISOString().split('T')[0]);
 
   // Report data
@@ -278,7 +277,7 @@ export default function FinancialReports() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-PK', {
+    return new Intl.NumberFormat('id-ID', {
       style: 'currency',
       currency: 'IDR',
       minimumFractionDigits: 0,

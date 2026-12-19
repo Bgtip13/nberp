@@ -7,7 +7,7 @@ import { useReceiptVouchers } from '@/lib/queries/receipt-vouchers'
 import { usePermission } from '@/components/providers/auth-provider'
 import { VoucherDialog } from '@/components/accounting/voucher-dialog'
 import { PermissionGuard } from '@/components/permission-guard'
-import { formatDate, formatCurrency, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 
 export default function ReceiptVouchersPage() {
     return (
@@ -61,7 +61,7 @@ function ReceiptVouchersContent() {
                 { key: 'customer', label: 'Pelanggan', render: v => (v as any).customers?.name || '-', sort: v => ((v as any).customers?.name || '').toLowerCase() },
                 { key: 'method', label: 'Metode', width: 'w-36', render: v => v.payment_method, sort: v => String(v.payment_method || '') },
                 { key: 'bank', label: 'Rekening', width: 'w-48', optional: true, render: v => (v as any).bank_accounts?.account_name || '', sort: v => (v as any).bank_accounts?.account_name || '' },
-                { key: 'amount', label: 'Jumlah', width: 'w-40', align: 'right', render: v => formatNumber(v.amount, 0), sort: v => Number(v.amount || 0), csv: v => v.amount },
+                { key: 'amount', label: 'Jumlah', width: 'w-40', align: 'right', render: v => formatCurrency(v.amount), sort: v => Number(v.amount || 0), csv: v => v.amount },
             ]}
         />
         <VoucherDialog kind="receipt" open={isNewOpen} onOpenChange={setIsNewOpen} initialPartyId={searchParams.get('customer') || undefined} />

@@ -60,10 +60,10 @@ export default function LiveFleetMap() {
         staleTime: 25000 // Consider data fresh for 25s
     })
 
-    // Center map (Islamabad default or first trip)
+    // Pusat peta: perjalanan aktif pertama, atau Jakarta bila belum ada
     const center = activeTrips?.[0]?.location
         ? { lat: activeTrips[0].location.latitude, lng: activeTrips[0].location.longitude }
-        : { lat: 33.6844, lng: 73.0479 }
+        : { lat: -6.2088, lng: 106.8456 }
 
     return (
         <MapContainer center={[center.lat, center.lng]} zoom={12} style={{ height: '600px', width: '100%', borderRadius: '0.5rem' }}>

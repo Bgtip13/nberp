@@ -15,7 +15,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { PermissionGuard } from '@/components/permission-guard'
 import { useSalesReturn } from '@/lib/queries/sales-returns'
 import { createSalesReturnPDF } from '@/lib/utils/export'
@@ -180,7 +180,7 @@ function SalesReturnDetailsContent() {
                             <div className="text-sm text-muted-foreground">No. Faktur</div>
                             <div className="font-medium">{salesReturn.sales_invoices?.invoice_number || '—'}</div>
                             <div className="text-sm text-muted-foreground">Jumlah Pengembalian</div>
-                            <div className="font-medium">{salesReturn.refund_amount.toLocaleString('id-ID')}</div>
+                            <div className="font-medium">{formatCurrency(salesReturn.refund_amount)}</div>
                         </CardContent>
                     </Card>
                 </div>

@@ -16,7 +16,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { useSalesQuotation, useDeleteSalesQuotation } from '@/lib/queries/sales-quotations'
 import { useConvertQuotationToOrder } from '@/lib/queries/sales-orders'
 import { PermissionGuard } from '@/components/permission-guard'
@@ -197,8 +197,8 @@ function SalesQuotationDetailsContent() {
                                             </TableCell>
                                             <TableCell>{item.description || '-'}</TableCell>
                                             <TableCell className="text-right">{item.quantity}</TableCell>
-                                            <TableCell className="text-right">{item.unit_price.toLocaleString('id-ID')}</TableCell>
-                                            <TableCell className="text-right">{item.line_total.toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.unit_price)}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.line_total)}</TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
@@ -251,23 +251,23 @@ function SalesQuotationDetailsContent() {
                         <CardContent className="space-y-2">
                             <div className="flex items-center justify-between text-sm">
                                 <span>Subtotal</span>
-                                <span>{quotation.subtotal.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(quotation.subtotal)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Diskon</span>
-                                <span>{quotation.discount_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(quotation.discount_amount)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Pajak</span>
-                                <span>{quotation.tax_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(quotation.tax_amount)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Pengiriman</span>
-                                <span>{quotation.shipping_charges.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(quotation.shipping_charges)}</span>
                             </div>
                             <div className="flex items-center justify-between text-lg font-semibold border-t pt-2">
                                 <span>Total</span>
-                                <span>{quotation.total_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(quotation.total_amount)}</span>
                             </div>
                         </CardContent>
                     </Card>

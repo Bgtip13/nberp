@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { formatCurrency } from '@/lib/utils'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
@@ -89,7 +90,7 @@ export default function FuelPage() {
 
         toast.success(
             isOnline
-                ? 'Fuel entry saved!'
+                ? 'Catatan BBM tersimpan!'
                 : 'Fuel entry saved offline. Will sync when online.'
         )
 
@@ -178,14 +179,12 @@ export default function FuelPage() {
 
                         <div>
                             <Label className="text-slate-700 font-bold text-xs uppercase">Harga/Liter</Label>
-                            <Input
-                                type="number"
-                                step="0.01"
-                                value={formData.price_per_liter}
-                                onChange={(e) => setFormData({ ...formData, price_per_liter: e.target.value })}
-                                placeholder="290.00"
+                            <CurrencyInput
+                                value={Number(formData.price_per_liter) || 0}
+                                onValueChange={(v) => setFormData({ ...formData, price_per_liter: v ? String(v) : '' })}
+                                placeholder="12.500"
                                 required
-                                className="bg-slate-50 border-slate-200"
+                                className="bg-slate-50"
                             />
                         </div>
                     </div>

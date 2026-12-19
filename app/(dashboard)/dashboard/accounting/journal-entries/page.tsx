@@ -4,7 +4,7 @@ import { AccurateList, StatusBy, dateFilter, fieldFilter, type AccAction } from 
 import { useJournalEntries, usePostJournalEntry } from '@/lib/queries/journal-entries'
 import { PermissionGuard } from '@/components/permission-guard'
 import { Eye, Send } from 'lucide-react'
-import { formatDate, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { statusLabel } from '@/lib/status-labels'
 
 export default function JournalEntriesPage() {
@@ -74,8 +74,8 @@ function JournalEntriesContent() {
                 { key: 'journal_type', label: 'Tipe', width: 'w-36', render: e => getTypeLabel(e.journal_type), sort: e => String(e.journal_type || ''), csv: e => getTypeLabel(e.journal_type) },
                 { key: 'narration', label: 'Keterangan', optional: true, render: e => e.narration, sort: e => String(e.narration || '').toLowerCase() },
                 { key: 'status', label: 'Status', width: 'w-36', render: e => <StatusBy status={e.status} />, sort: e => statusLabel(e.status), csv: e => statusLabel(e.status) },
-                { key: 'total_debit', label: 'Debit', width: 'w-40', align: 'right', render: e => formatNumber(e.total_debit, 0), sort: e => Number(e.total_debit || 0), csv: e => e.total_debit },
-                { key: 'total_credit', label: 'Kredit', width: 'w-40', align: 'right', render: e => formatNumber(e.total_credit, 0), sort: e => Number(e.total_credit || 0), csv: e => e.total_credit },
+                { key: 'total_debit', label: 'Debit', width: 'w-40', align: 'right', render: e => formatCurrency(e.total_debit), sort: e => Number(e.total_debit || 0), csv: e => e.total_debit },
+                { key: 'total_credit', label: 'Kredit', width: 'w-40', align: 'right', render: e => formatCurrency(e.total_credit), sort: e => Number(e.total_credit || 0), csv: e => e.total_credit },
             ]}
             rowActions={e => {
                 const items: AccAction[] = [{ label: 'Lihat', icon: <Eye className="h-4 w-4" />, href: `/dashboard/accounting/journal-entries/${e.id}` }]

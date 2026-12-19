@@ -1,7 +1,8 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { DocTabs, SideTabs, SplitSave, TotalBox } from '@/components/erp/accurate-ui'
-import { formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useChartOfAccounts } from '@/lib/queries/chart-of-accounts'
@@ -191,7 +192,7 @@ function NewJournalEntryContent() {
                         <>
                             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
                                 <span className={`text-[13px] ${lines.length > 0 && !isBalanced ? 'font-semibold text-red-600' : 'text-slate-500'}`}>
-                                    {lines.length === 0 ? '' : isBalanced ? 'Seimbang' : `Selisih ${formatNumber(Math.abs(difference), 0)} (${difference > 0 ? 'debit lebih besar' : 'kredit lebih besar'})`}
+                                    {lines.length === 0 ? '' : isBalanced ? 'Seimbang' : `Selisih ${formatCurrency(Math.abs(difference))} (${difference > 0 ? 'debit lebih besar' : 'kredit lebih besar'})`}
                                 </span>
                                 <h2 className="text-xl text-slate-800">Rincian Akun{req}</h2>
                             </div>
@@ -218,8 +219,8 @@ function NewJournalEntryContent() {
                                                 <td className="px-3 py-2 font-mono text-slate-600">{line.account_code}</td>
                                                 <td className="px-3 py-2">{line.account_name}</td>
                                                 <td className="px-3 py-1.5"><Input className="h-8" value={line.description} onChange={e => updateLine(line.id, { description: e.target.value })} placeholder="Opsional" /></td>
-                                                <td className="px-3 py-1.5"><Input type="number" min={0} step="0.01" className="h-8 text-right" value={line.debit_amount || ''} onChange={e => updateLine(line.id, { debit_amount: parseFloat(e.target.value) || 0 })} placeholder="0" /></td>
-                                                <td className="px-3 py-1.5"><Input type="number" min={0} step="0.01" className="h-8 text-right" value={line.credit_amount || ''} onChange={e => updateLine(line.id, { credit_amount: parseFloat(e.target.value) || 0 })} placeholder="0" /></td>
+                                                <td className="px-3 py-1.5"><CurrencyInput className="h-8" value={line.debit_amount} onValueChange={v => updateLine(line.id, { debit_amount: v })} /></td>
+                                                <td className="px-3 py-1.5"><CurrencyInput className="h-8" value={line.credit_amount} onValueChange={v => updateLine(line.id, { credit_amount: v })} /></td>
                                                 <td className="px-2 py-2 text-center">
                                                     <button type="button" aria-label="Hapus baris" onClick={() => handleRemoveLine(line.id)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                                                 </td>
@@ -247,10 +248,10 @@ function NewJournalEntryContent() {
 
             <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
                 <div className="flex w-full max-w-3xl flex-wrap rounded border border-slate-300 bg-white">
-                    <TotalBox label="Total Debit">{formatNumber(totalDebits, 0)}</TotalBox>
-                    <TotalBox label="Total Kredit">{formatNumber(totalCredits, 0)}</TotalBox>
+                    <TotalBox label="Total Debit">{formatCurrency(totalDebits)}</TotalBox>
+                    <TotalBox label="Total Kredit">{formatCurrency(totalCredits)}</TotalBox>
                     <TotalBox label="Selisih" strong>
-                        <span className={isBalanced ? 'text-emerald-700' : 'text-red-600'}>{formatNumber(Math.abs(difference), 0)}</span>
+                        <span className={isBalanced ? 'text-emerald-700' : 'text-red-600'}>{formatCurrency(Math.abs(difference))}</span>
                     </TotalBox>
                 </div>
             </div>

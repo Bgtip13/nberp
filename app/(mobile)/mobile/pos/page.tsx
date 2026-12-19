@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { formatCurrency } from '@/lib/utils'
 import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -142,7 +143,7 @@ export default function MobilePOSPage() {
 
         if (existing) {
             if (existing.quantity >= quantityAvailable) {
-                toast.error(`Max stock reached (${quantityAvailable})`)
+                toast.error(`Stok maksimum tercapai (${quantityAvailable})`)
                 return
             }
             setCart(cart.map(c =>
@@ -150,7 +151,7 @@ export default function MobilePOSPage() {
             ))
         } else {
             setCart([...cart, { ...product, quantity: 1, maxQuantity: quantityAvailable }])
-            toast.success(`${product.name} added`, { duration: 1000 })
+            toast.success(`${product.name} ditambahkan`, { duration: 1000 })
         }
     }
 
@@ -159,7 +160,7 @@ export default function MobilePOSPage() {
             if (item.id === productId) {
                 const newQty = item.quantity + change
                 if (item.maxQuantity && newQty > item.maxQuantity) {
-                    toast.error(`Max stock available is ${item.maxQuantity}`)
+                    toast.error(`Stok tersedia maksimal ${item.maxQuantity}`)
                     return item
                 }
                 return { ...item, quantity: newQty }
@@ -530,13 +531,11 @@ export default function MobilePOSPage() {
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-xs uppercase font-bold text-slate-400">Jumlah Diterima</Label>
-                                    <Input
-                                        type="number"
-                                        value={amountPaid}
-                                        onChange={(e) => setAmountPaid(e.target.value)}
+                                    <CurrencyInput
+                                        value={Number(amountPaid) || 0}
+                                        onValueChange={(v) => setAmountPaid(v ? String(v) : '')}
                                         placeholder="Masukkan jumlah..."
-                                        className="text-2xl h-14 font-bold text-primary focus:ring-primary/40"
-                                        autoFocus
+                                        className="text-2xl h-14 font-bold text-primary"
                                     />
                                 </div>
                                 <Separator />

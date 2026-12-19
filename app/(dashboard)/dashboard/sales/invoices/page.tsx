@@ -7,14 +7,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { CreditCard, FileText, Undo2, Users, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle, Download, Eye, FileSpreadsheet, MoreVertical, Plus, Printer, RefreshCw, Search, Settings2, List } from 'lucide-react'
 import { toast } from 'sonner'
 import { differenceInCalendarDays, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek, startOfYear, subMonths } from 'date-fns'
-import {
-    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useSalesInvoices, useUpdateInvoiceStatus } from '@/lib/queries/sales-invoices'
 import { useLocation } from '@/components/providers/location-provider'
 import { PermissionGuard } from '@/components/permission-guard'
-import { formatDate, formatNumber, cn } from '@/lib/utils'
+import { formatDate, formatNumber, cn, formatCurrency } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { generateInvoicePDF } from '@/lib/utils/export'
 import { getCompanyInfo } from '@/lib/company-info'
@@ -305,7 +303,16 @@ function SalesInvoicesContent() {
                 <FilterChip label="Jatuh tempo" value={dueF} onChange={setDueF} options={[
                     { value: 'all', label: 'Semua' }, { value: 'overdue', label: 'Lewat jatuh tempo' }, { value: 'notdue', label: 'Belum jatuh tempo' },
                 ]} />
-                <FilterReset active={filtersActive} onReset={resetFilters} />
+                <FilterReset
+                    active={filtersActive}
+                    onReset={resetFilters}
+                    items={[
+                        dateF !== 'all' && { label: `Tanggal: ${DATE_OPTIONS.find(o => o.value === dateF)?.label}`, onClear: () => setDateF('all') },
+                        customerF !== 'all' && { label: `Pelanggan: ${customerOptions.find(o => o.value === customerF)?.label}`, onClear: () => setCustomerF('all') },
+                        statusF !== 'all' && { label: `Status: ${STATUS_LABEL[statusF as StatusKey]}`, onClear: () => setStatusF('all') },
+                        dueF !== 'all' && { label: `Jatuh tempo: ${dueF === 'overdue' ? 'Lewat jatuh tempo' : 'Belum jatuh tempo'}`, onClear: () => setDueF('all') },
+                    ].filter(Boolean) as { label: string; onClear: () => void }[]}
+                />
             </div>
 
             {/* Toolbar */}
@@ -389,7 +396,7 @@ function SalesInvoicesContent() {
                                         {age ?? ''}
                                     </TableCell>
                                 )}
-                                <TableCell className="text-right text-[15px] tabular-nums">{formatNumber(inv.total_amount, 0)}</TableCell>
+                                <TableCell className="text-right text-[15px] tabular-nums">{formatCurrency(inv.total_amount)}</TableCell>
                                 <TableCell className="acc-no-print p-0 pr-1 text-right" onClick={e => e.stopPropagation()}>
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>

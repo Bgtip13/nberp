@@ -15,7 +15,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { PermissionGuard } from '@/components/permission-guard'
 import { useSalesInvoice, useUpdateInvoiceStatus } from '@/lib/queries/sales-invoices'
 import { generateInvoicePDF } from '@/lib/utils/export'
@@ -155,8 +155,8 @@ function SalesInvoiceDetailsContent() {
                                                 )}
                                             </TableCell>
                                             <TableCell className="text-right">{item.quantity}</TableCell>
-                                            <TableCell className="text-right">{item.unit_price.toLocaleString('id-ID')}</TableCell>
-                                            <TableCell className="text-right">{item.line_total.toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.unit_price)}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(item.line_total)}</TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
@@ -214,23 +214,23 @@ function SalesInvoiceDetailsContent() {
                         <CardContent className="space-y-2">
                             <div className="flex items-center justify-between text-sm">
                                 <span>Subtotal</span>
-                                <span>{invoice.subtotal.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(invoice.subtotal)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Diskon</span>
-                                <span>{invoice.discount_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(invoice.discount_amount)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Pajak</span>
-                                <span>{invoice.tax_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(invoice.tax_amount)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
                                 <span>Pengiriman</span>
-                                <span>{invoice.shipping_charges.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(invoice.shipping_charges)}</span>
                             </div>
                             <div className="flex items-center justify-between text-lg font-semibold border-t pt-2">
                                 <span>Total</span>
-                                <span>{invoice.total_amount.toLocaleString('id-ID')}</span>
+                                <span>{formatCurrency(invoice.total_amount)}</span>
                             </div>
                         </CardContent>
                     </Card>

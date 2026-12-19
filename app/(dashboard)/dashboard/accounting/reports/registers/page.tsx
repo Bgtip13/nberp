@@ -246,7 +246,7 @@ export default function TransactionRegisters() {
     };
 
     const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('en-PK', {
+        return new Intl.NumberFormat('id-ID', {
             style: 'currency',
             currency: 'IDR',
             minimumFractionDigits: 0,

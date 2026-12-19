@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -16,7 +17,7 @@ import { useVendorBills } from '@/lib/queries/vendor-bills'
 import { useCustomerInvoices } from '@/lib/queries/customer-invoices-accounting'
 import { useCreatePaymentVoucher } from '@/lib/queries/payment-vouchers'
 import { useCreateReceiptVoucher } from '@/lib/queries/receipt-vouchers'
-import { formatCurrency, formatDate, formatNumber } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
 
 type Method = 'CASH' | 'BANK_TRANSFER' | 'CHEQUE'
 
@@ -33,8 +34,8 @@ export function VoucherDialog({
     const { data: banks } = useBankAccounts()
     const { data: vendors } = useVendors()
     const { data: customers } = useCustomers()
-    const { data: bills, isLoading: loadingBills, isError: billsError } = useVendorBills()
-    const { data: invoices, isLoading: loadingInvoices, isError: invoicesError } = useCustomerInvoices()
+    const { data: bills, isLoading: loadingBills, isError: billsError, error: billsErr } = useVendorBills()
+    const { data: invoices, isLoading: loadingInvoices, isError: invoicesError, error: invoicesErr } = useCustomerInvoices()
     const createPayment = useCreatePaymentVoucher()
     const createReceipt = useCreateReceiptVoucher()
 
@@ -96,6 +97,7 @@ export function VoucherDialog({
     }, [isPayment, partyId, bills, invoices])
     const loadingDocs = isPayment ? loadingBills : loadingInvoices
     const docsError = isPayment ? billsError : invoicesError
+    const docsErrorMessage = ((isPayment ? billsErr : invoicesErr) as any)?.message as string | undefined
 
     const total = Number(amount) || 0
     const allocated = Object.values(alloc).reduce((s, v) => s + (Number(v) || 0), 0)
@@ -118,7 +120,7 @@ export function VoucherDialog({
         if (method !== 'CASH' && !bankId) return toast.error('Pilih rekening bank')
         if (allocated > total + 0.0001) return toast.error('Total alokasi melebihi jumlah')
         for (const d of openDocs) {
-            if ((Number(alloc[d.id]) || 0) > d.due + 0.0001) return toast.error(`Alokasi untuk ${d.number} melebihi sisa ${formatNumber(d.due, 0)}`)
+            if ((Number(alloc[d.id]) || 0) > d.due + 0.0001) return toast.error(`Alokasi untuk ${d.number} melebihi sisa ${formatCurrency(d.due)}`)
         }
         const allocations = openDocs.filter(d => Number(alloc[d.id]) > 0).map(d => ({ id: d.id, amount: Number(alloc[d.id]) }))
         setSaving(true)
@@ -209,7 +211,7 @@ export function VoucherDialog({
                     <div className={isPayment ? 'grid grid-cols-2 gap-4' : ''}>
                         <div className="space-y-2">
                             <Label>Jumlah <span className="text-red-500">*</span></Label>
-                            <Input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" />
+                            <CurrencyInput className="h-10" value={Number(amount) || 0} onValueChange={v => setAmount(v ? String(v) : '')} />
                         </div>
                         {isPayment && (
                             <div className="space-y-2">
@@ -232,7 +234,7 @@ export function VoucherDialog({
                             {loadingDocs ? (
                                 <p className="px-3 pb-3 text-sm text-slate-500">Memuat {isPayment ? 'tagihan' : 'faktur'}...</p>
                             ) : docsError ? (
-                                <p className="px-3 pb-3 text-sm text-red-600">Gagal memuat {isPayment ? 'tagihan' : 'faktur'}. Tutup dialog lalu coba lagi.</p>
+                                <p className="px-3 pb-3 text-sm text-red-600">Gagal memuat {isPayment ? 'tagihan' : 'faktur'}{docsErrorMessage ? `: ${docsErrorMessage}` : ''}. Tutup dialog lalu coba lagi.</p>
                             ) : openDocs.length === 0 && blockedDocs.length === 0 ? (
                                 <p className="px-3 pb-3 text-sm text-slate-500">
                                     Tidak ada {isPayment ? 'tagihan' : 'faktur'} terbuka untuk {isPayment ? 'pemasok' : 'pelanggan'} ini
@@ -246,15 +248,9 @@ export function VoucherDialog({
                                                 <div className="font-medium">{d.number}</div>
                                                 <div className="text-xs text-slate-500">{formatDate(d.date)} · Sisa {formatCurrency(d.due)}</div>
                                             </div>
-                                            <Input
-                                                className="h-8 w-36 text-right"
-                                                type="number"
-                                                min={0}
-                                                max={d.due}
-                                                value={alloc[d.id] ?? ''}
-                                                onChange={e => setAlloc(a => ({ ...a, [d.id]: e.target.value }))}
-                                                placeholder="0"
-                                            />
+                                            <div className="w-40">
+                                                <CurrencyInput className="h-8" value={Number(alloc[d.id]) || 0} onValueChange={v => setAlloc(a => ({ ...a, [d.id]: v ? String(v) : '' }))} />
+                                            </div>
                                         </div>
                                     ))}
                                     {blockedDocs.map(d => (

@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FileText, NotebookPen, PackageOpen, Trash2 } from 'lucide-react'
@@ -14,7 +15,7 @@ import { useCreateSalesReturn } from '@/lib/queries/sales-returns'
 import { useCustomers } from '@/lib/queries/customers'
 import { useProducts } from '@/lib/queries/products'
 import { useSalesInvoices, useSalesInvoice } from '@/lib/queries/sales-invoices'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, formatCurrency } from '@/lib/utils'
 
 type ReturnItem = {
     id: string
@@ -180,7 +181,7 @@ export default function NewSalesReturnPage() {
                     </div>
                     <div className="grid grid-cols-[8rem_1fr] items-center gap-2">
                         <span className={lbl}>Pengembalian</span>
-                        <Input className={inputCls + ' max-w-[14rem] text-right'} type="number" min={0} value={refundAmount} onChange={e => setRefundAmount(parseFloat(e.target.value) || 0)} />
+                        <div className="max-w-[14rem]"><CurrencyInput className="h-10" value={refundAmount} onValueChange={setRefundAmount} /></div>
                     </div>
                 </div>
 
@@ -290,7 +291,7 @@ export default function NewSalesReturnPage() {
             <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
                 <div className="flex w-full max-w-xl flex-wrap rounded border border-slate-300 bg-white">
                     <TotalBox label="Total Kuantitas">{formatNumber(totalQty)}</TotalBox>
-                    <TotalBox label="Jumlah Pengembalian" strong>{formatNumber(refundAmount || 0, 0)}</TotalBox>
+                    <TotalBox label="Jumlah Pengembalian" strong>{formatCurrency(refundAmount || 0)}</TotalBox>
                 </div>
             </div>
         </div>

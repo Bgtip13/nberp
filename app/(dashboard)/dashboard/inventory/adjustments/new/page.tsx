@@ -255,7 +255,7 @@ export default function NewStockAdjustmentPage() {
                                                     {it.difference > 0 && '+'}{formatNumber(it.difference)}
                                                 </td>
                                                 <td className={`px-3 py-2 text-right tabular-nums ${it.difference > 0 ? 'text-emerald-700' : it.difference < 0 ? 'text-red-600' : 'text-slate-500'}`}>
-                                                    {it.difference > 0 && '+'}{formatNumber(it.difference * it.unit_cost, 0)}
+                                                    {it.difference > 0 && '+'}{formatCurrency(it.difference * it.unit_cost)}
                                                 </td>
                                                 <td className="px-3 py-1.5"><Input className="h-8" value={it.notes || ''} onChange={e => updateItem(it.id, { notes: e.target.value })} placeholder="Opsional" /></td>
                                                 <td className="px-2 py-2 text-center">
@@ -300,7 +300,7 @@ export default function NewStockAdjustmentPage() {
                         <span className={totalDifference > 0 ? 'text-emerald-700' : totalDifference < 0 ? 'text-red-600' : undefined}>{totalDifference > 0 && '+'}{formatNumber(totalDifference)}</span>
                     </TotalBox>
                     <TotalBox label="Dampak Nilai Persediaan" strong>
-                        <span className={totalValueDifference > 0 ? 'text-emerald-700' : totalValueDifference < 0 ? 'text-red-600' : undefined}>{totalValueDifference > 0 && '+'}{formatNumber(totalValueDifference, 0)}</span>
+                        <span className={totalValueDifference > 0 ? 'text-emerald-700' : totalValueDifference < 0 ? 'text-red-600' : undefined}>{totalValueDifference > 0 && '+'}{formatCurrency(totalValueDifference)}</span>
                     </TotalBox>
                 </div>
             </div>

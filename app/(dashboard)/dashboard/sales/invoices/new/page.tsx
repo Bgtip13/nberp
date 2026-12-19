@@ -13,7 +13,7 @@ import { PermissionGuard } from '@/components/permission-guard'
 import { useCreateSalesInvoice } from '@/lib/queries/sales-invoices'
 import { useDeliveryInvoiceLines, useInvoiceableDeliveries } from '@/lib/queries/sales-workflow'
 import { PPN_EFFECTIVE_RATE } from '@/lib/constants/tax'
-import { cn, formatNumber, formatDate } from '@/lib/utils'
+import { cn, formatNumber, formatDate, formatCurrency } from '@/lib/utils'
 
 export default function NewSalesInvoicePage() {
     return (
@@ -245,9 +245,9 @@ function NewInvoiceForm() {
                                                 <td className="px-3 py-2.5 text-slate-600">{l.sku}</td>
                                                 <td className="px-3 py-2.5 text-right tabular-nums">{formatNumber(l.qty)}</td>
                                                 <td className="px-3 py-2.5 text-slate-600">{l.uom || ''}</td>
-                                                <td className="px-3 py-2.5 text-right tabular-nums">{formatNumber(l.price, 0)}</td>
+                                                <td className="px-3 py-2.5 text-right tabular-nums">{formatCurrency(l.price)}</td>
                                                 <td className="px-3 py-2.5 text-right tabular-nums">{l.disc ? `${formatNumber(l.disc)}%` : ''}</td>
-                                                <td className="px-3 py-2.5 text-right font-medium tabular-nums">{formatNumber(l.base, 0)}</td>
+                                                <td className="px-3 py-2.5 text-right font-medium tabular-nums">{formatCurrency(l.base)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -289,10 +289,10 @@ function NewInvoiceForm() {
             {/* Ringkasan total */}
             <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
                 <div className="flex w-full max-w-3xl flex-wrap rounded border border-slate-300 bg-white">
-                    <TotalBox label="Sub Total">{formatNumber(subtotal, 0)}</TotalBox>
-                    <TotalBox label={`PPN${applyPpn ? '' : ' (tidak)'}`}>{formatNumber(taxAmount, 0)}</TotalBox>
-                    <TotalBox label="Ongkos Kirim">{formatNumber(shipping, 0)}</TotalBox>
-                    <TotalBox label="Total" strong>{formatNumber(total, 0)}</TotalBox>
+                    <TotalBox label="Sub Total">{formatCurrency(subtotal)}</TotalBox>
+                    <TotalBox label={`PPN${applyPpn ? '' : ' (tidak)'}`}>{formatCurrency(taxAmount)}</TotalBox>
+                    <TotalBox label="Ongkos Kirim">{formatCurrency(shipping)}</TotalBox>
+                    <TotalBox label="Total" strong>{formatCurrency(total)}</TotalBox>
                 </div>
             </div>
         </div>

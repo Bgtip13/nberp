@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useState } from 'react'
 import {
     Dialog,
@@ -99,7 +100,7 @@ export function AdvanceDialog({ open, onOpenChange }: AdvanceDialogProps) {
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="amount">Jumlah (Rp) *</Label>
-                                <Input id="amount" name="amount" type="number" step="0.01" required placeholder="0.00" />
+                                <CurrencyInput id="amount" name="amount" required />
                             </div>
                         </div>
 

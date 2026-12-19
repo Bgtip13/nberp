@@ -7,7 +7,7 @@ import { AccurateList, StatusText, fieldFilter, type AccAction } from '@/compone
 import { CustomerDialog } from '@/components/customers/customer-dialog'
 import { useCustomers, useDeleteCustomer } from '@/lib/queries/customers'
 import { PermissionGuard } from '@/components/permission-guard'
-import { formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 export default function CustomersPage() {
@@ -70,8 +70,8 @@ function CustomersContent() {
                     { key: 'name', label: 'Nama Pelanggan', render: c => c.name, sort: c => String(c.name || '').toLowerCase() },
                     { key: 'type', label: 'Tipe', width: 'w-32', optional: true, render: c => (c.customer_type === 'BUSINESS' ? 'Bisnis' : 'Perorangan'), sort: c => String(c.customer_type || '') },
                     { key: 'phone', label: 'Telepon', width: 'w-40', render: c => c.phone, sort: c => String(c.phone || '') },
-                    { key: 'balance', label: 'Saldo', width: 'w-40', align: 'right', render: c => <span className={Number(c.current_balance || 0) > 0 ? 'font-semibold text-red-600' : undefined}>{formatNumber(c.current_balance || 0, 0)}</span>, sort: c => Number(c.current_balance || 0), csv: c => c.current_balance },
-                    { key: 'credit_limit', label: 'Batas Kredit', width: 'w-40', align: 'right', optional: true, render: c => formatNumber(c.credit_limit || 0, 0), sort: c => Number(c.credit_limit || 0), csv: c => c.credit_limit },
+                    { key: 'balance', label: 'Saldo', width: 'w-40', align: 'right', render: c => <span className={Number(c.current_balance || 0) > 0 ? 'font-semibold text-red-600' : undefined}>{formatCurrency(c.current_balance || 0)}</span>, sort: c => Number(c.current_balance || 0), csv: c => c.current_balance },
+                    { key: 'credit_limit', label: 'Batas Kredit', width: 'w-40', align: 'right', optional: true, render: c => formatCurrency(c.credit_limit || 0), sort: c => Number(c.credit_limit || 0), csv: c => c.credit_limit },
                     { key: 'status', label: 'Status', width: 'w-36', render: c => <StatusText tone={c.is_active ? 'good' : 'muted'}>{c.is_active ? 'Aktif' : 'Dinonaktifkan'}</StatusText>, sort: c => (c.is_active ? 1 : 0), csv: c => (c.is_active ? 'Aktif' : 'Dinonaktifkan') },
                 ]}
                 rowActions={c => [

@@ -10,36 +10,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Separator } from '@/components/ui/separator'
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { PermissionGuard } from '@/components/permission-guard'
-import {
-    useJournalEntry,
-    usePostJournalEntry,
-    useDeleteJournalEntry,
-    useReverseJournalEntry
-} from '@/lib/queries/journal-entries'
+import { useJournalEntry, usePostJournalEntry, useDeleteJournalEntry, useReverseJournalEntry } from '@/lib/queries/journal-entries'
 import { formatDate, formatCurrency } from '@/lib/utils'
-import {
-    ArrowLeft,
-    Printer,
-    FileDown,
-    Send,
-    Pencil,
-    Trash2,
-    RotateCcw,
-    BookOpen,
-    Eye
-} from 'lucide-react'
+import { ArrowLeft, Printer, FileDown, Send, Pencil, Trash2, RotateCcw, BookOpen, Eye } from 'lucide-react'
 
 interface PageProps {
     params: Promise<{ id: string }>
@@ -409,10 +384,10 @@ function JournalEntryDetail({ entryId }: { entryId: string }) {
                                     <TableCell>{line.chart_of_accounts.account_name}</TableCell>
                                     <TableCell className="text-slate-600">{line.description || '-'}</TableCell>
                                     <TableCell className="text-right font-mono">
-                                        {line.debit_amount ? line.debit_amount.toLocaleString('id-ID') : '-'}
+                                        {line.debit_amount ? formatCurrency(line.debit_amount) : '-'}
                                     </TableCell>
                                     <TableCell className="text-right font-mono">
-                                        {line.credit_amount ? line.credit_amount.toLocaleString('id-ID') : '-'}
+                                        {line.credit_amount ? formatCurrency(line.credit_amount) : '-'}
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -422,10 +397,10 @@ function JournalEntryDetail({ entryId }: { entryId: string }) {
                                     Total
                                 </TableCell>
                                 <TableCell className="text-right font-mono">
-                                    {entry.total_debit.toLocaleString('id-ID')}
+                                    {formatCurrency(entry.total_debit)}
                                 </TableCell>
                                 <TableCell className="text-right font-mono">
-                                    {entry.total_credit.toLocaleString('id-ID')}
+                                    {formatCurrency(entry.total_credit)}
                                 </TableCell>
                             </TableRow>
                         </TableBody>

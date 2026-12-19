@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FileText, Info, NotebookPen, Trash2 } from 'lucide-react'
@@ -15,7 +16,7 @@ import { useProducts } from '@/lib/queries/products'
 import { useLocations } from '@/lib/queries/locations'
 import { usePurchaseOrder } from '@/lib/queries/purchase-orders'
 import { useCreateGoodsReceipt } from '@/lib/queries/goods-receipts'
-import { formatNumber } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 
 type GRNItem = {
     id: string
@@ -330,10 +331,10 @@ export default function NewGoodsReceiptPage() {
                                                 <td className="px-3 py-2">{item.product_name}</td>
                                                 <td className="px-3 py-2 text-slate-600">{item.product_sku}</td>
                                                 <td className="px-3 py-1.5"><Input type="number" min="0" step="0.001" className="h-8 text-right" value={item.quantity_received} onChange={e => handleQuantityChange(item.id, parseFloat(e.target.value) || 0)} /></td>
-                                                <td className="px-3 py-1.5"><Input type="number" min="0" step="0.01" className="h-8 text-right" value={item.unit_cost} onChange={e => handleCostChange(item.id, parseFloat(e.target.value) || 0)} /></td>
+                                                <td className="px-3 py-1.5"><CurrencyInput className="h-8" value={item.unit_cost} onValueChange={v => handleCostChange(item.id, v)} /></td>
                                                 <td className="px-3 py-1.5"><Input className="h-8" value={item.batch_number || ''} onChange={e => handleBatchChange(item.id, e.target.value)} placeholder="Opsional" /></td>
                                                 <td className="px-3 py-1.5"><Input type="date" className="h-8" value={item.expiry_date || ''} onChange={e => handleExpiryChange(item.id, e.target.value)} /></td>
-                                                <td className="px-3 py-2 text-right font-medium tabular-nums">{formatNumber(item.line_total, 0)}</td>
+                                                <td className="px-3 py-2 text-right font-medium tabular-nums">{formatCurrency(item.line_total)}</td>
                                                 {!poId && (
                                                     <td className="px-2 py-2 text-center">
                                                         <button type="button" aria-label="Hapus baris" onClick={() => handleRemoveItem(item.id)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
@@ -381,7 +382,7 @@ export default function NewGoodsReceiptPage() {
 
             <div className="flex shrink-0 justify-end bg-slate-50 px-3 py-3">
                 <div className="flex w-full max-w-md flex-wrap rounded border border-slate-300 bg-white">
-                    <TotalBox label="Total Nilai Penerimaan" strong>{formatNumber(totalAmount, 0)}</TotalBox>
+                    <TotalBox label="Total Nilai Penerimaan" strong>{formatCurrency(totalAmount)}</TotalBox>
                 </div>
             </div>
         </div>

@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { PermissionGuard } from '@/components/permission-guard'
 import { useSalesReturns } from '@/lib/queries/sales-returns'
 import { useLocation } from '@/components/providers/location-provider'
-import { formatDate, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { createSalesReturnPDF } from '@/lib/utils/export'
 import { getCompanyInfo } from '@/lib/company-info'
@@ -106,7 +106,7 @@ function SalesReturnsContent() {
                 { key: 'customer', label: 'Pelanggan', render: r => r.customers?.name || '-', sort: r => (r.customers?.name || '').toLowerCase() },
                 { key: 'invoice', label: 'No. Faktur', width: 'w-44', render: r => r.sales_invoices?.invoice_number || '-', sort: r => r.sales_invoices?.invoice_number || '' },
                 { key: 'status', label: 'Status', width: 'w-44', render: r => <StatusBy status={r.status} />, sort: r => statusLabel(r.status), csv: r => statusLabel(r.status) },
-                { key: 'refund', label: 'Pengembalian', width: 'w-40', align: 'right', render: r => formatNumber(r.refund_amount, 0), sort: r => Number(r.refund_amount || 0), csv: r => r.refund_amount },
+                { key: 'refund', label: 'Pengembalian', width: 'w-40', align: 'right', render: r => formatCurrency(r.refund_amount), sort: r => Number(r.refund_amount || 0), csv: r => r.refund_amount },
             ]}
             rowActions={r => [
                 { label: 'Lihat', icon: <RotateCcw className="h-4 w-4" />, href: `/dashboard/sales/returns/${r.id}` },

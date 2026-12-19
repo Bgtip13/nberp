@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { FileText, Download, Truck, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSalesOrders } from '@/lib/queries/sales-orders'
-import { formatDate, formatNumber } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { useLocation } from '@/components/providers/location-provider'
 import { PermissionGuard } from '@/components/permission-guard'
 import { createClient } from '@/lib/supabase/client'
@@ -120,7 +120,7 @@ function SalesOrdersContent() {
                 { key: 'customer', label: 'Pelanggan', render: o => o.customers?.name || '-', sort: o => (o.customers?.name || '').toLowerCase() },
                 { key: 'status', label: 'Status', width: 'w-40', render: o => <StatusBy status={o.status} />, sort: o => statusLabel(o.status), csv: o => statusLabel(o.status) },
                 { key: 'pay', label: 'Pembayaran', width: 'w-40', optional: true, render: o => <StatusText tone={payTone(o.payment_status)}>{payLabel[o.payment_status] || statusLabel(o.payment_status)}</StatusText>, sort: o => o.payment_status || '', csv: o => payLabel[o.payment_status] || '' },
-                { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: o => formatNumber(o.total_amount, 0), sort: o => Number(o.total_amount || 0), csv: o => o.total_amount },
+                { key: 'total_amount', label: 'Total', width: 'w-40', align: 'right', render: o => formatCurrency(o.total_amount), sort: o => Number(o.total_amount || 0), csv: o => o.total_amount },
             ]}
             rowActions={o => {
                 const locked = deliveredOrderIds.has(o.id) || invoicedOrderIds.has(o.id)

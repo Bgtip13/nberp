@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { useState } from 'react'
 import {
     Dialog,
@@ -106,13 +107,7 @@ export function CustomerDialog({ open, onOpenChange, customer }: CustomerDialogP
                         <div className="grid grid-cols-2 gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="credit_limit">Batas Kredit (Rp)</Label>
-                                <Input
-                                    id="credit_limit"
-                                    name="credit_limit"
-                                    type="number"
-                                    defaultValue={customer?.credit_limit || 0}
-                                    placeholder="0.00"
-                                />
+                                <CurrencyInput id="credit_limit" name="credit_limit" defaultValue={Number(customer?.credit_limit || 0)} />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="credit_days">Hari Kredit</Label>

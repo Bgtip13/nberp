@@ -3,18 +3,8 @@
 import { formatCurrency } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import {
-    Phone,
-    Mail,
-    MapPin,
-    CreditCard,
-    Calendar,
-    User,
-    Building2,
-    CheckCircle2,
-    XCircle
-} from 'lucide-react'
-import type { Customer } from '@/lib/types/database'
+import { Phone, Mail, MapPin, CreditCard, Calendar, User, Building2, CheckCircle2, XCircle } from 'lucide-react'
+import { Customer } from '@/lib/types/database'
 
 interface CustomerProfileCardProps {
     customer: Customer

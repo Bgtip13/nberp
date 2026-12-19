@@ -2,7 +2,7 @@
 
 import { AccDocFrame, RelatedLinks } from '@/components/erp/accurate-ui'
 import { formatCurrency } from '@/lib/utils'
-import React, { use } from 'react'
+import { use } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { format } from 'date-fns'
@@ -11,14 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useGoodsReceipt } from '@/lib/queries/goods-receipts'
 import { id as idLocale } from 'date-fns/locale'
 import { statusLabel } from '@/lib/status-labels'
